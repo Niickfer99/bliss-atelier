@@ -1911,143 +1911,108 @@ $('checkoutForm').addEventListener('submit', e => {
 
         .join('/');
 
-    const lines = [];
+    
+const lines = [];
 
-    if (TEST_MODE) {
+if (TEST_MODE) {
+    lines.push('*PEDIDO DE TESTE — NÃO PRODUZIR*', '');
+}
 
+lines.push(
+    '*BLISS ATELIER | Nova encomenda* 🤍',
+    '',
+    `*Cliente:* ${$('customerName').value.trim()}`,
+    '',
+    '*Pedido*'
+);
+
+cart.forEach((x, i) => {
+
+    const p = products.find(p => p.id === x.id);
+
+    const cover = x.cover.replace(
+        'Ganache de chocolate',
+        'Ganache'
+    );
+
+    if (i > 0) lines.push('');
+
+    lines.push(
+        `*${x.qty}× ${p.name}*`,
+        `• ${cover}`,
+        `• ${x.decor}`
+    );
+
+});
+
+lines.push(
+    '',
+    `*Agendamento:* ${date} às ${$('orderTime').value}`
+);
+
+if (deliveryMethod() === 'delivery') {
+
+    lines.push(
+        '',
+        `*Entrega:* ${$('neighborhood').value.trim()}`,
+        `${$('street').value.trim()}, ${$('addressNumber').value.trim()}`
+    );
+
+    if ($('complement').value.trim()) {
         lines.push(
-
-            '*PEDIDO DE TESTE — NÃO PRODUZIR*',
-
-            ''
-
+            `Complemento: ${$('complement').value.trim()}`
         );
-
     }
 
-    lines.push(
-
-        '*BLISS ATELIER*',
-
-        'Made with grace, shared with love.',
-
-        '',
-
-        '*SOLICITAÇÃO DE ENCOMENDA*',
-
-        '',
-
-        '*DADOS DO CLIENTE*',
-
-        `Nome: ${$('customerName').value.trim()}`,
-
-        `WhatsApp: ${$('customerPhone').value.trim()}`,
-
-        '',
-
-        '*PRODUTOS*'
-
-    );
-
-    cart.forEach((x, i) => {
-
-        const p = products.find(p => p.id === x.id);
-
-        const unit = price(x.id, x.decor);
-
+    if ($('reference').value.trim()) {
         lines.push(
-
-            '',
-
-            `*${i + 1}. ${p.name}*`,
-
-            `Quantidade: ${x.qty}`,
-
-            `Cobertura: ${x.cover}`,
-
-            `Decoração: ${x.decor}`,
-
-            `Valor: ${unit === null
-
-                ? 'A consultar'
-
-                : money(unit * x.qty)}`
-
+            `Referência: ${$('reference').value.trim()}`
         );
-
-    });
-
-    lines.push(
-
-        '',
-
-        '*AGENDAMENTO*',
-
-        `Data: ${date}`,
-
-        `Horário: ${$('orderTime').value}`,
-
-        '',
-
-        '*RECEBIMENTO*'
-
-    );
-
-    if (deliveryMethod() === 'delivery') {
-
-        lines.push(
-
-            'Modalidade: Entrega',
-
-            `Bairro: ${$('neighborhood').value.trim()}`,
-
-            `Endereço: ${$('street').value.trim()}, ${$('addressNumber').value.trim()}`,
-
-            `Complemento: ${$('complement').value.trim() || 'Não informado'}`,
-
-            `Referência: ${$('reference').value.trim() || 'Não informado'}`
-
-        );
-
-    } else {
-
-        lines.push('Modalidade: Retirada');
-
     }
 
+} else {
+
+    lines.push('', '*Recebimento:* Retirada');
+
+}
+
+lines.push(
+    '',
+    `*Produtos:* ${t.subtotal.unknown
+        ? 'A consultar'
+        : displayCents(t.subtotal.cents)}`
+);
+
+if (deliveryMethod() === 'delivery') {
+
     lines.push(
-
-        '',
-
-        '*RESUMO FINANCEIRO — PROVISÓRIO*',
-
-        `Produtos: ${t.subtotal.unknown
-
-            ? 'A consultar'
-
-            : displayCents(t.subtotal.cents)}`,
-
-        `Entrega: ${displayCents(t.delivery)}`,
-
-        `Total: ${displayCents(t.total)}`,
-
-        `Sinal de 50%: ${displayCents(t.deposit)}`,
-
-        `Restante: ${displayCents(t.remaining)}`,
-
-        '',
-
-        '*OBSERVAÇÕES*',
-
-        $('observations').value.trim() || 'Nenhuma',
-
-        '',
-
-        'Estou ciente de que os valores e a disponibilidade precisam ser confirmados antes do pagamento.'
-
+        `*Taxa de entrega:* ${displayCents(t.delivery)}`
     );
 
-    const message = lines.join('\n');
+}
+
+lines.push(
+    `*Total: ${displayCents(t.total)}*`,
+    `• Sinal: ${displayCents(t.deposit)}`,
+    `• Restante: ${displayCents(t.remaining)}`
+);
+
+if ($('observations').value.trim()) {
+
+    lines.push(
+        '',
+        `*Obs.:* ${$('observations').value.trim()}`
+    );
+
+}
+
+lines.push(
+    '',
+    'Aguardo a confirmação da encomenda!'
+);
+
+const message = lines.join('\n');
+
 
     const url =
 
