@@ -4,15 +4,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
 <title>Bliss Atelier | Confeitaria Artesanal</title>
-
 <link rel="icon" href="logo.png">
-
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 
 <style>
-
 :root {
     --bordeaux: #641F35;
     --champagne: #E8D5B5;
@@ -21,13 +17,9 @@
     --chocolate: #38231F;
 }
 
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
-html {
-    scroll-behavior: smooth;
-}
+html { scroll-behavior: smooth; }
 
 body {
     margin: 0;
@@ -53,8 +45,6 @@ h3 {
     color: var(--bordeaux);
 }
 
-/* BARRA SUPERIOR */
-
 .announcement {
     background: var(--bordeaux);
     color: var(--champagne);
@@ -63,8 +53,6 @@ h3 {
     font-size: 11px;
     letter-spacing: 2px;
 }
-
-/* CABEÇALHO */
 
 header {
     text-align: center;
@@ -84,8 +72,6 @@ header {
     color: var(--gold);
     margin: 18px 0 0;
 }
-
-/* MENU */
 
 nav {
     display: flex;
@@ -109,8 +95,6 @@ nav a, .bag {
     border: 1px solid var(--bordeaux);
     padding: 8px 14px;
 }
-
-/* APRESENTAÇÃO */
 
 .hero {
     text-align: center;
@@ -136,12 +120,18 @@ nav a, .bag {
     margin: auto;
 }
 
-/* BOTÕES */
+button {
+    cursor: pointer;
+    font-family: inherit;
+}
 
-.button, .primary {
+button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.button, .primary, .secondary {
     display: inline-block;
-    background: var(--champagne);
-    color: var(--bordeaux);
     padding: 16px 24px;
     border: 0;
     text-decoration: none;
@@ -153,6 +143,8 @@ nav a, .bag {
 
 .button {
     margin-top: 30px;
+    background: var(--champagne);
+    color: var(--bordeaux);
 }
 
 .primary {
@@ -161,25 +153,29 @@ nav a, .bag {
     width: 100%;
 }
 
-.primary:hover, .button:hover {
-    background: var(--gold);
-    color: white;
+.secondary {
+    background: transparent;
+    color: var(--bordeaux);
+    border: 1px solid var(--bordeaux);
+    width: 100%;
+    margin-top: 10px;
 }
 
-button {
-    cursor: pointer;
-    font-family: inherit;
+.primary:hover:not(:disabled),
+.button:hover,
+.secondary:hover {
+    background: var(--gold);
+    color: white;
 }
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
     outline: 3px solid var(--gold);
     outline-offset: 3px;
 }
-
-/* CATÁLOGO */
 
 section {
     text-align: center;
@@ -208,12 +204,10 @@ section {
     transition: transform .3s, box-shadow .3s;
 }
 
-/* ANIMAÇÃO DOS PRODUTOS */
-
 .product:hover,
 .product:focus-within {
     transform: translateY(-4px);
-    box-shadow: 0 8px 25px rgba(100, 31, 53, .12);
+    box-shadow: 0 8px 25px rgba(100,31,53,.12);
 }
 
 .product-image {
@@ -245,8 +239,6 @@ section {
     font-weight: 600;
 }
 
-/* SOBRE NÓS */
-
 .about {
     background: var(--champagne);
 }
@@ -259,8 +251,6 @@ section {
 .about .tagline {
     color: var(--bordeaux);
 }
-
-/* RODAPÉ */
 
 footer {
     text-align: center;
@@ -278,8 +268,6 @@ footer h2 {
 footer p {
     font-size: 12px;
 }
-
-/* JANELAS DE PERSONALIZAÇÃO */
 
 dialog {
     width: min(620px, 94vw);
@@ -314,7 +302,7 @@ dialog::backdrop {
     line-height: 1;
 }
 
-form > label {
+.field-label {
     display: block;
     font-weight: 600;
     color: var(--bordeaux);
@@ -322,16 +310,20 @@ form > label {
 }
 
 select,
-input[type="number"] {
+input:not([type="radio"]):not([type="checkbox"]),
+textarea {
     width: 100%;
     padding: 12px;
     border: 1px solid var(--gold);
     background: white;
     font: inherit;
     color: inherit;
+    border-radius: 0;
 }
 
-/* DECORAÇÕES */
+textarea {
+    resize: vertical;
+}
 
 .decorations {
     display: grid;
@@ -354,15 +346,14 @@ input[type="number"] {
     border-color: var(--bordeaux);
 }
 
-.decor input {
+input[type="radio"],
+input[type="checkbox"] {
     accent-color: var(--bordeaux);
 }
 
 .decor small {
     display: block;
 }
-
-/* SACOLA */
 
 .item {
     border-bottom: 1px solid var(--champagne);
@@ -385,49 +376,107 @@ input[type="number"] {
     color: var(--bordeaux);
 }
 
-/* CELULARES */
+.two-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.delivery-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.delivery-option {
+    border: 1px solid var(--champagne);
+    background: #fffdf8;
+    padding: 12px;
+    cursor: pointer;
+}
+
+.delivery-option:has(input:checked) {
+    border-color: var(--bordeaux);
+    background: var(--champagne);
+}
+
+.summary {
+    background: #fffdf8;
+    border: 1px solid var(--champagne);
+    padding: 20px;
+    margin: 25px 0;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 7px 0;
+}
+
+.summary-total {
+    border-top: 1px solid var(--champagne);
+    margin-top: 8px;
+    padding-top: 12px;
+    color: var(--bordeaux);
+    font-weight: 600;
+    font-size: 17px;
+}
+
+.payment-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.payment-card {
+    background: var(--ivory);
+    padding: 12px;
+    font-size: 12px;
+}
+
+.payment-card strong {
+    display: block;
+    color: var(--bordeaux);
+    font-size: 19px;
+}
+
+.terms {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 20px 0;
+    font-size: 12px;
+}
+
+.terms input {
+    margin-top: 5px;
+}
+
+.notice {
+    background: var(--champagne);
+    padding: 12px;
+    font-size: 12px;
+    margin: 15px 0;
+}
+
+[hidden] {
+    display: none !important;
+}
 
 @media (max-width: 600px) {
-
-    header {
-        padding: 25px 15px;
-    }
-
-    .brand-logo {
-        width: 340px;
-    }
-
-    .hero {
-        padding: 65px 20px;
-    }
-
-    nav {
-        gap: 14px;
-    }
-
-    nav a {
-        font-size: 10px;
-    }
-
-    section {
-        padding: 50px 20px;
-    }
-
-    h2 {
-        font-size: 36px;
-    }
-
-    .products {
-        grid-template-columns: 1fr;
-    }
-
-    dialog {
-        padding: 16px;
-    }
-
-    .decorations {
-        grid-template-columns: 1fr;
-    }
+    header { padding: 25px 15px; }
+    .brand-logo { width: 340px; }
+    .hero { padding: 65px 20px; }
+    nav { gap: 14px; }
+    nav a { font-size: 10px; }
+    section { padding: 50px 20px; }
+    h2 { font-size: 36px; }
+    .products { grid-template-columns: 1fr; }
+    dialog { padding: 16px; }
+    .decorations { grid-template-columns: 1fr; }
+    .two-columns { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -436,58 +485,38 @@ input[type="number"] {
         scroll-behavior: auto !important;
     }
 }
-
 </style>
 </head>
 
 <body>
 
-<!-- BARRA SUPERIOR -->
-
 <div class="announcement">
     CONFEITARIA ARTESANAL • TAUBATÉ, SP
 </div>
 
-<!-- LOGO OFICIAL -->
-
 <header id="inicio">
-
-    <img
-        class="brand-logo"
-        src="logo.png"
-        alt="Bliss Atelier - Confeitaria Artesanal"
-    >
+    <img class="brand-logo" src="logo.png"
+         alt="Bliss Atelier - Confeitaria Artesanal">
 
     <p class="tagline">
         Made with grace, shared with love.
     </p>
-
 </header>
 
-<!-- MENU -->
-
 <nav>
-
     <a href="#inicio">INÍCIO</a>
-
     <a href="#colecao">COLEÇÃO</a>
-
     <a href="#sobre">SOBRE NÓS</a>
-
     <a href="#pedidos">ENCOMENDAS</a>
 
     <button id="bagButton" class="bag">
         Sacola (<span id="count">0</span>)
     </button>
-
 </nav>
 
 <main>
 
-<!-- APRESENTAÇÃO -->
-
 <div class="hero">
-
     <span>THE ART OF SWEET MOMENTS</span>
 
     <h1>
@@ -502,13 +531,9 @@ input[type="number"] {
     <a class="button" href="#colecao">
         CONHEÇA NOSSA COLEÇÃO
     </a>
-
 </div>
 
-<!-- CATÁLOGO -->
-
 <section id="colecao">
-
     <h2>The Bliss Collection</h2>
 
     <p class="subtitle">
@@ -516,13 +541,9 @@ input[type="number"] {
     </p>
 
     <div class="products" id="products"></div>
-
 </section>
 
-<!-- SOBRE NÓS -->
-
 <section class="about" id="sobre">
-
     <h2>Our Story</h2>
 
     <p>
@@ -535,13 +556,9 @@ input[type="number"] {
     <p class="tagline">
         Made with grace, shared with love.
     </p>
-
 </section>
 
-<!-- ENCOMENDAS -->
-
 <section id="pedidos">
-
     <h2>Encomendas</h2>
 
     <p>
@@ -555,91 +572,63 @@ input[type="number"] {
         <br>
         Disponibilidade mediante confirmação.
         <br>
-        50% via Pix após confirmação de disponibilidade.
+        50% do valor total via Pix após confirmação.
         <br>
         50% na entrega ou retirada.
     </p>
 
     <p>
-        Catálogo em preparação. Pedidos ainda indisponíveis.
+        Catálogo em preparação. Valores provisórios.
     </p>
-
 </section>
 
 </main>
 
-<!-- RODAPÉ -->
-
 <footer>
-
     <h2>BLISS ATELIER</h2>
-
     <p>Made with grace, shared with love.</p>
-
     <p>Taubaté • São Paulo • Brasil</p>
-
     <p>© 2026 Bliss Atelier</p>
-
 </footer>
 
-<!-- JANELA DE PERSONALIZAÇÃO -->
+<!-- PERSONALIZAÇÃO -->
 
 <dialog id="custom">
 
     <div class="dialoghead">
-
         <h2 id="productTitle"></h2>
 
-        <button
-            class="close"
-            data-close="custom"
-            aria-label="Fechar"
-        >×</button>
-
+        <button type="button" class="close"
+                data-close="custom"
+                aria-label="Fechar">×</button>
     </div>
 
     <p id="dimensions"></p>
 
     <form id="customForm">
 
-        <label for="cover">
+        <label class="field-label" for="cover">
             01 — Cobertura
         </label>
 
         <select id="cover">
-
-            <option>
-                Ganache de chocolate ao leite
-            </option>
-
-            <option>
-                Ganache de chocolate meio amargo
-            </option>
-
+            <option>Ganache de chocolate ao leite</option>
+            <option>Ganache de chocolate meio amargo</option>
         </select>
 
-        <label>
+        <div class="field-label">
             02 — Decoração
-        </label>
+        </div>
 
-        <div
-            id="decorations"
-            class="decorations"
-        ></div>
+        <div id="decorations" class="decorations"></div>
 
-        <label for="qty">
+        <label class="field-label" for="qty">
             03 — Quantidade
         </label>
 
-        <input
-            id="qty"
-            type="number"
-            min="1"
-            max="99"
-            step="1"
-            value="1"
-            required
-        >
+        <input id="qty" type="number"
+               min="1" max="99" step="1"
+               value="1" required>
 
         <p id="estimate" aria-live="polite"></p>
 
@@ -651,20 +640,16 @@ input[type="number"] {
 
 </dialog>
 
-<!-- JANELA DA SACOLA -->
+<!-- SACOLA -->
 
 <dialog id="bagDialog">
 
     <div class="dialoghead">
-
         <h2>Minha sacola</h2>
 
-        <button
-            class="close"
-            data-close="bagDialog"
-            aria-label="Fechar"
-        >×</button>
-
+        <button type="button" class="close"
+                data-close="bagDialog"
+                aria-label="Fechar">×</button>
     </div>
 
     <div id="items"></div>
@@ -672,24 +657,329 @@ input[type="number"] {
     <p id="total"></p>
 
     <p class="note">
-        Valores provisórios. Entrega não incluída.
-        Nenhum pedido será enviado nesta etapa.
+        A taxa de entrega será calculada na próxima etapa.
     </p>
 
-    <button
-        class="primary"
-        data-close="bagDialog"
-    >
+    <button class="primary" id="checkoutButton">
+        FINALIZAR ENCOMENDA
+    </button>
+
+    <button class="secondary" data-close="bagDialog">
         CONTINUAR ESCOLHENDO
     </button>
 
 </dialog>
 
-<!-- JAVASCRIPT -->
+<!-- FINALIZAÇÃO DA ENCOMENDA -->
+
+<dialog id="checkoutDialog">
+
+    <div class="dialoghead">
+
+        <h2>Finalize sua encomenda</h2>
+
+        <button type="button" class="close"
+                data-close="checkoutDialog"
+                aria-label="Fechar">×</button>
+
+    </div>
+
+    <p>Seu momento Bliss está quase pronto.</p>
+
+    <form id="checkoutForm">
+
+        <h3>Seus dados</h3>
+
+        <label class="field-label" for="customerName">
+            Nome completo
+        </label>
+
+        <input id="customerName"
+               type="text"
+               autocomplete="name"
+               maxlength="100"
+               required>
+
+        <label class="field-label" for="customerPhone">
+            WhatsApp
+        </label>
+
+        <input id="customerPhone"
+               type="tel"
+               autocomplete="tel"
+               placeholder="(00) 00000-0000"
+               maxlength="20"
+               required>
+
+        <br><br>
+
+        <h3>Agendamento</h3>
+
+        <div class="two-columns">
+
+            <div>
+
+                <label class="field-label" for="orderDate">
+                    Data desejada
+                </label>
+
+                <input id="orderDate"
+                       type="date"
+                       required>
+
+            </div>
+
+            <div>
+
+                <label class="field-label" for="orderTime">
+                    Horário desejado
+                </label>
+
+                <input id="orderTime"
+                       type="time"
+                       required>
+
+            </div>
+
+        </div>
+
+        <p class="note">
+            Antecedência mínima de 24 horas.
+            Data e horário sujeitos à confirmação.
+        </p>
+
+        <br>
+
+        <h3>Entrega ou retirada</h3>
+
+        <div class="delivery-options">
+
+            <label class="delivery-option">
+
+                <input type="radio"
+                       name="delivery"
+                       value="pickup"
+                       checked>
+
+                Retirada
+
+            </label>
+
+            <label class="delivery-option">
+
+                <input type="radio"
+                       name="delivery"
+                       value="delivery">
+
+                Entrega
+
+            </label>
+
+        </div>
+
+        <div id="pickupInfo" class="notice">
+            Retirada gratuita em Taubaté.
+            Local e horário informados na confirmação.
+        </div>
+
+        <div id="deliveryFields" hidden>
+
+            <label class="field-label" for="neighborhood">
+                Bairro
+            </label>
+
+            <input id="neighborhood"
+                   list="neighborhoodList"
+                   placeholder="Digite ou selecione o bairro"
+                   autocomplete="off"
+                   maxlength="100">
+
+            <datalist id="neighborhoodList"></datalist>
+
+            <p id="deliveryInfo" class="note"></p>
+
+            <label class="field-label" for="street">
+                Rua ou avenida
+            </label>
+
+            <input id="street"
+                   autocomplete="address-line1"
+                   maxlength="150">
+
+            <div class="two-columns">
+
+                <div>
+
+                    <label class="field-label" for="addressNumber">
+                        Número
+                    </label>
+
+                    <input id="addressNumber"
+                           maxlength="20">
+
+                </div>
+
+                <div>
+
+                    <label class="field-label" for="complement">
+                        Complemento
+                    </label>
+
+                    <input id="complement"
+                           maxlength="100">
+
+                </div>
+
+            </div>
+
+            <label class="field-label" for="reference">
+                Ponto de referência (opcional)
+            </label>
+
+            <input id="reference" maxlength="150">
+
+        </div>
+
+        <label class="field-label" for="observations">
+            Observações
+        </label>
+
+        <textarea id="observations"
+                  rows="3"
+                  maxlength="500"
+                  placeholder="Alguma observação especial?"></textarea>
+
+        <div class="summary">
+
+            <h3>Resumo da encomenda</h3>
+
+            <div id="checkoutItems"></div>
+
+            <div class="summary-row">
+
+                <span>Subtotal dos produtos</span>
+
+                <strong id="checkoutSubtotal"></strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Taxa de entrega</span>
+
+                <strong id="checkoutDelivery"></strong>
+
+            </div>
+
+            <div class="summary-row summary-total">
+
+                <span>Total</span>
+
+                <strong id="checkoutTotal"></strong>
+
+            </div>
+
+            <div class="payment-box">
+
+                <div class="payment-card">
+
+                    Sinal de 50%
+
+                    <strong id="deposit"></strong>
+
+                    Após confirmação
+
+                </div>
+
+                <div class="payment-card">
+
+                    Valor restante
+
+                    <strong id="remaining"></strong>
+
+                    Na entrega ou retirada
+
+                </div>
+
+            </div>
+
+            <p class="note">
+                Valores provisórios, sujeitos à confirmação.
+                O sinal inclui a taxa de entrega.
+            </p>
+
+        </div>
+
+        <label class="terms">
+
+            <input type="checkbox"
+                   id="acceptTerms"
+                   required>
+
+            <span>
+                Estou ciente de que a encomenda depende
+                da confirmação de disponibilidade e que
+                o pagamento do sinal será solicitado
+                somente após essa confirmação.
+                Os dados preenchidos serão incluídos
+                na mensagem enviada pelo WhatsApp.
+            </span>
+
+        </label>
+
+        <button class="primary" type="submit">
+            ENVIAR PEDIDO PELO WHATSAPP
+        </button>
+
+        <button class="secondary"
+                id="backToBag"
+                type="button">
+            VOLTAR À SACOLA
+        </button>
+
+    </form>
+
+</dialog>
 
 <script>
 
 'use strict';
+
+/* =========================================
+   CONFIGURAÇÕES DA BLISS ATELIER
+========================================= */
+
+/* INSIRA AQUI O WHATSAPP COMERCIAL */
+
+const WHATSAPP_NUMBER = 5512981016203;
+
+/*
+   Mantenha true durante os testes.
+   Altere para false somente quando
+   os preços e condições estiverem definidos.
+*/
+
+const TEST_MODE = true;
+
+/* TAXAS PROVISÓRIAS EM REAIS */
+
+const deliveryFees = {
+
+    'Vila São José': 5.00,
+
+    'Centro': 8.00,
+
+    'Jardim das Nações': 10.00,
+
+    'Independência': 10.00,
+
+    'Vila São Geraldo': 12.00,
+
+    'Estiva': 12.00,
+
+    'Quiririm': 18.00
+
+};
 
 /* PRODUTOS */
 
@@ -736,102 +1026,139 @@ const decorations = [
 
 ];
 
-/* FUNÇÕES AUXILIARES */
+/* PREÇOS PROVISÓRIOS */
+
+const price = (id, decor) =>
+
+    id === 'family' && decor === 'Classic Bliss'
+
+        ? 119.90
+
+        : null;
+
+/* =========================================
+   FUNÇÕES AUXILIARES
+========================================= */
 
 const $ = id => document.getElementById(id);
 
 const money = n => n.toLocaleString('pt-BR', {
+
     style: 'currency',
+
     currency: 'BRL'
+
 });
-
-/* PREÇOS PROVISÓRIOS */
-
-const price = (id, decor) =>
-    id === 'family' && decor === 'Classic Bliss'
-        ? 119.90
-        : null;
-
-/* RECUPERAR SACOLA SALVA */
-
-let cart = [];
-
-try {
-
-    const saved = JSON.parse(
-        localStorage.getItem('bliss-cart-v1') || '[]'
-    );
-
-    if (Array.isArray(saved)) {
-
-        cart = saved.filter(x =>
-            x &&
-            products.some(p => p.id === x.id) &&
-            decorations.some(d => d[0] === x.decor) &&
-            Array.from($('cover').options).some(
-                o => o.value === x.cover
-            ) &&
-            Number.isInteger(x.qty) &&
-            x.qty >= 1 &&
-            x.qty <= 99
-        );
-
-    }
-
-} catch (e) {
-    cart = [];
-}
-
-let active = null;
-
-/* CRIAR ELEMENTOS */
 
 function node(tag, text, cls) {
 
     const el = document.createElement(tag);
 
     if (text !== undefined) {
+
         el.textContent = text;
+
     }
 
     if (cls) {
+
         el.className = cls;
+
     }
 
     return el;
+
 }
 
-/* SALVAR SACOLA */
+function normalize(text) {
+
+    return text
+
+        .normalize('NFD')
+
+        .replace(/[\u0300-\u036f]/g, '')
+
+        .trim()
+
+        .toLowerCase();
+
+}
+
+/* =========================================
+   SACOLA SALVA
+========================================= */
+
+let cart = [];
+
+try {
+
+    const saved = JSON.parse(
+
+        localStorage.getItem('bliss-cart-v1') || '[]'
+
+    );
+
+    if (Array.isArray(saved)) {
+
+        cart = saved.filter(x =>
+
+            x &&
+
+            products.some(p => p.id === x.id) &&
+
+            decorations.some(d => d[0] === x.decor) &&
+
+            Array.from($('cover').options).some(
+
+                o => o.value === x.cover
+
+            ) &&
+
+            Number.isInteger(x.qty) &&
+
+            x.qty >= 1 &&
+
+            x.qty <= 99
+
+        );
+
+    }
+
+} catch (e) {
+
+    cart = [];
+
+}
+
+let active = null;
 
 function save() {
 
     try {
 
         localStorage.setItem(
+
             'bliss-cart-v1',
+
             JSON.stringify(cart)
+
         );
 
     } catch (e) {}
 
     renderCart();
+
 }
 
-/* CRIAR VITRINE */
+/* =========================================
+   CRIAR VITRINE
+========================================= */
 
 for (const p of products) {
 
-    const card = node(
-        'article',
-        undefined,
-        'product'
-    );
+    const card = node('article', undefined, 'product');
 
-    const image = node(
-        'div',
-        undefined,
-        'product-image'
-    );
+    const image = node('div', undefined, 'product-image');
 
     const logo = node('img');
 
@@ -842,13 +1169,19 @@ for (const p of products) {
     image.append(logo);
 
     const b = node(
+
         'button',
+
         'PERSONALIZAR MINHA TORTA',
+
         'primary'
+
     );
 
     b.addEventListener('click', () => {
+
         openProduct(p);
+
     });
 
     card.append(
@@ -862,11 +1195,17 @@ for (const p of products) {
         node('p', p.dimensions),
 
         node(
+
             'p',
+
             p.id === 'family'
+
                 ? 'Classic: R$ 119,90 (provisório)'
+
                 : 'A consultar',
+
             'price'
+
         ),
 
         b
@@ -874,17 +1213,16 @@ for (const p of products) {
     );
 
     $('products').append(card);
+
 }
 
-/* CRIAR OPÇÕES DE DECORAÇÃO */
+/* =========================================
+   CRIAR DECORAÇÕES
+========================================= */
 
 for (const [i, d] of decorations.entries()) {
 
-    const label = node(
-        'label',
-        undefined,
-        'decor'
-    );
+    const label = node('label', undefined, 'decor');
 
     const radio = node('input');
 
@@ -902,36 +1240,35 @@ for (const [i, d] of decorations.entries()) {
 
     const content = node('span', d[0]);
 
-    content.append(
-        node('small', d[1])
-    );
+    content.append(node('small', d[1]));
 
     label.append(radio, content);
 
     $('decorations').append(label);
-}
 
-/* IDENTIFICAR DECORAÇÃO SELECIONADA */
+}
 
 function chosen() {
 
     return (
 
         document.querySelector(
+
             'input[name="decoration"]:checked'
+
         )
 
         ||
 
         document.querySelector(
+
             'input[name="decoration"]'
+
         )
 
     ).value;
 
 }
-
-/* ATUALIZAR PREÇO */
 
 function update() {
 
@@ -947,17 +1284,13 @@ function update() {
 
         ? 'Valor a consultar'
 
-        : Number.isInteger(q) &&
-          q >= 1 &&
-          q <= 99
+        : Number.isInteger(q) && q >= 1 && q <= 99
 
         ? `Subtotal provisório: ${money(p * q)}`
 
         : 'Informe uma quantidade válida';
 
 }
-
-/* ABRIR PERSONALIZAÇÃO */
 
 function openProduct(p) {
 
@@ -975,27 +1308,20 @@ function openProduct(p) {
 
 }
 
-/* ATUALIZAR FORMULÁRIO */
+$('customForm').addEventListener('input', update);
 
-$('customForm').addEventListener(
-    'input',
-    update
-);
-
-$('customForm').addEventListener(
-    'change',
-    update
-);
-
-/* ADICIONAR À SACOLA */
+$('customForm').addEventListener('change', update);
 
 $('customForm').addEventListener('submit', e => {
 
     e.preventDefault();
 
     if (
+
         !active ||
+
         !$('customForm').reportValidity()
+
     ) return;
 
     cart.push({
@@ -1018,26 +1344,17 @@ $('customForm').addEventListener('submit', e => {
 
 });
 
-/* EXIBIR SACOLA */
+/* =========================================
+   CALCULAR PRODUTOS
+========================================= */
 
-function renderCart() {
+function productTotals() {
 
-    $('count').textContent = cart.reduce(
-        (n, x) => n + x.qty,
-        0
-    );
-
-    $('items').replaceChildren();
-
-    let total = 0;
+    let cents = 0;
 
     let unknown = false;
 
-    cart.forEach((x, i) => {
-
-        const p = products.find(
-            p => p.id === x.id
-        );
+    for (const x of cart) {
 
         const unit = price(x.id, x.decor);
 
@@ -1047,20 +1364,47 @@ function renderCart() {
 
         } else {
 
-            total += unit * x.qty;
+            cents += Math.round(unit * 100) * x.qty;
 
         }
 
-        const row = node(
-            'div',
-            undefined,
-            'item'
-        );
+    }
 
-        const remove = node(
-            'button',
-            'Remover'
-        );
+    return {
+
+        cents,
+
+        unknown
+
+    };
+
+}
+
+/* =========================================
+   EXIBIR SACOLA
+========================================= */
+
+function renderCart() {
+
+    $('count').textContent = cart.reduce(
+
+        (n, x) => n + x.qty,
+
+        0
+
+    );
+
+    $('items').replaceChildren();
+
+    cart.forEach((x, i) => {
+
+        const p = products.find(p => p.id === x.id);
+
+        const unit = price(x.id, x.decor);
+
+        const row = node('div', undefined, 'item');
+
+        const remove = node('button', 'Remover');
 
         remove.addEventListener('click', () => {
 
@@ -1072,20 +1416,22 @@ function renderCart() {
 
         row.append(
 
-            node(
-                'strong',
-                `${x.qty} × ${p.name}`
-            ),
+            node('strong', `${x.qty} × ${p.name}`),
 
             node('div', x.cover),
 
             node('div', x.decor),
 
             node(
+
                 'p',
+
                 unit === null
+
                     ? 'A consultar'
+
                     : money(unit * x.qty)
+
             ),
 
             remove
@@ -1099,20 +1445,24 @@ function renderCart() {
     if (!cart.length) {
 
         $('items').append(
+
             node('p', 'Sua sacola está vazia.')
+
         );
 
     }
 
-    $('total').textContent = unknown
+    const subtotal = productTotals();
 
-        ? `Subtotal dos itens com preço: ${money(total)} + itens a consultar`
+    $('total').textContent = subtotal.unknown
 
-        : `Subtotal provisório: ${money(total)}`;
+        ? `Subtotal conhecido: ${money(subtotal.cents / 100)} + itens a consultar`
+
+        : `Subtotal: ${money(subtotal.cents / 100)}`;
+
+    $('checkoutButton').disabled = !cart.length;
 
 }
-
-/* ABRIR SACOLA */
 
 $('bagButton').addEventListener('click', () => {
 
@@ -1122,9 +1472,601 @@ $('bagButton').addEventListener('click', () => {
 
 });
 
-/* FECHAR JANELAS */
+/* =========================================
+   BAIRROS E TAXAS DE ENTREGA
+========================================= */
 
-document.querySelectorAll('[data-close]').forEach(b => {
+for (const bairro of Object.keys(deliveryFees)) {
+
+    const option = node('option');
+
+    option.value = bairro;
+
+    $('neighborhoodList').append(option);
+
+}
+
+function deliveryMethod() {
+
+    return document.querySelector(
+
+        'input[name="delivery"]:checked'
+
+    ).value;
+
+}
+
+function getDeliveryFee() {
+
+    if (deliveryMethod() === 'pickup') {
+
+        return 0;
+
+    }
+
+    const entered = normalize(
+
+        $('neighborhood').value
+
+    );
+
+    const match = Object.keys(deliveryFees).find(
+
+        bairro => normalize(bairro) === entered
+
+    );
+
+    return match
+
+        ? Math.round(deliveryFees[match] * 100)
+
+        : null;
+
+}
+
+function toggleDelivery() {
+
+    const delivery = deliveryMethod() === 'delivery';
+
+    $('deliveryFields').hidden = !delivery;
+
+    $('pickupInfo').hidden = delivery;
+
+    for (const id of [
+
+        'neighborhood',
+
+        'street',
+
+        'addressNumber'
+
+    ]) {
+
+        $(id).required = delivery;
+
+    }
+
+    updateCheckout();
+
+}
+
+/* =========================================
+   DATA E HORÁRIO — TAUBATÉ
+========================================= */
+
+function saoPauloParts(date) {
+
+    const parts = new Intl.DateTimeFormat('en-CA', {
+
+        timeZone: 'America/Sao_Paulo',
+
+        year: 'numeric',
+
+        month: '2-digit',
+
+        day: '2-digit',
+
+        hour: '2-digit',
+
+        minute: '2-digit',
+
+        hourCycle: 'h23'
+
+    }).formatToParts(date);
+
+    return Object.fromEntries(
+
+        parts.map(p => [p.type, p.value])
+
+    );
+
+}
+
+function updateMinimumDate() {
+
+    const earliest = new Date(
+
+        Date.now() + 24 * 60 * 60 * 1000
+
+    );
+
+    const p = saoPauloParts(earliest);
+
+    const minDate = `${p.year}-${p.month}-${p.day}`;
+
+    $('orderDate').min = minDate;
+
+    $('orderTime').min =
+
+        $('orderDate').value === minDate
+
+            ? `${p.hour}:${p.minute}`
+
+            : '';
+
+}
+
+function validateDate() {
+
+    updateMinimumDate();
+
+    const date = $('orderDate').value;
+
+    const time = $('orderTime').value;
+
+    $('orderTime').setCustomValidity('');
+
+    if (!date || !time) return false;
+
+    const selected = new Date(
+
+        `${date}T${time}:00-03:00`
+
+    );
+
+    if (
+
+        !Number.isFinite(selected.getTime()) ||
+
+        selected.getTime() <
+
+            Date.now() + 24 * 60 * 60 * 1000
+
+    ) {
+
+        $('orderTime').setCustomValidity(
+
+            'Escolha uma data e horário com pelo menos 24 horas de antecedência.'
+
+        );
+
+        return false;
+
+    }
+
+    return true;
+
+}
+
+$('orderDate').addEventListener('change', () => {
+
+    updateMinimumDate();
+
+    validateDate();
+
+});
+
+$('orderTime').addEventListener('change', validateDate);
+
+/* =========================================
+   RESUMO DA ENCOMENDA
+========================================= */
+
+function checkoutTotals() {
+
+    const subtotal = productTotals();
+
+    const delivery = getDeliveryFee();
+
+    const total =
+
+        subtotal.unknown || delivery === null
+
+            ? null
+
+            : subtotal.cents + delivery;
+
+    const deposit =
+
+        total === null
+
+            ? null
+
+            : Math.round(total / 2);
+
+    const remaining =
+
+        total === null
+
+            ? null
+
+            : total - deposit;
+
+    return {
+
+        subtotal,
+
+        delivery,
+
+        total,
+
+        deposit,
+
+        remaining
+
+    };
+
+}
+
+function displayCents(cents) {
+
+    return cents === null
+
+        ? 'A consultar'
+
+        : money(cents / 100);
+
+}
+
+function updateCheckout() {
+
+    const t = checkoutTotals();
+
+    $('checkoutItems').replaceChildren();
+
+    for (const x of cart) {
+
+        const p = products.find(p => p.id === x.id);
+
+        const unit = price(x.id, x.decor);
+
+        const row = node('div', undefined, 'item');
+
+        row.append(
+
+            node('strong', `${x.qty} × ${p.name}`),
+
+            node('div', x.cover),
+
+            node('div', x.decor),
+
+            node(
+
+                'div',
+
+                unit === null
+
+                    ? 'A consultar'
+
+                    : money(unit * x.qty)
+
+            )
+
+        );
+
+        $('checkoutItems').append(row);
+
+    }
+
+    $('checkoutSubtotal').textContent =
+
+        t.subtotal.unknown
+
+            ? 'A consultar'
+
+            : displayCents(t.subtotal.cents);
+
+    $('checkoutDelivery').textContent =
+
+        displayCents(t.delivery);
+
+    $('checkoutTotal').textContent =
+
+        displayCents(t.total);
+
+    $('deposit').textContent =
+
+        displayCents(t.deposit);
+
+    $('remaining').textContent =
+
+        displayCents(t.remaining);
+
+    $('deliveryInfo').textContent =
+
+        t.delivery === null
+
+            ? 'Taxa de entrega sob consulta.'
+
+            : `Taxa provisória: ${displayCents(t.delivery)}`;
+
+}
+
+document.querySelectorAll(
+
+    'input[name="delivery"]'
+
+).forEach(input => {
+
+    input.addEventListener('change', toggleDelivery);
+
+});
+
+$('neighborhood').addEventListener(
+
+    'input',
+
+    updateCheckout
+
+);
+
+/* =========================================
+   ABRIR FINALIZAÇÃO
+========================================= */
+
+$('checkoutButton').addEventListener('click', () => {
+
+    if (!cart.length) return;
+
+    updateMinimumDate();
+
+    toggleDelivery();
+
+    $('bagDialog').close();
+
+    $('checkoutDialog').showModal();
+
+});
+
+$('backToBag').addEventListener('click', () => {
+
+    $('checkoutDialog').close();
+
+    $('bagDialog').showModal();
+
+});
+
+/* =========================================
+   ENVIAR PEDIDO PELO WHATSAPP
+========================================= */
+
+$('checkoutForm').addEventListener('submit', e => {
+
+    e.preventDefault();
+
+    if (!cart.length) {
+
+        alert('Sua sacola está vazia.');
+
+        return;
+
+    }
+
+    if (!validateDate()) {
+
+        $('checkoutForm').reportValidity();
+
+        return;
+
+    }
+
+    if (!$('checkoutForm').reportValidity()) {
+
+        return;
+
+    }
+
+    const phone = $('customerPhone').value
+
+        .replace(/\D/g, '');
+
+    if (![10, 11, 12, 13].includes(phone.length)) {
+
+        alert('Informe um telefone válido com DDD.');
+
+        return;
+
+    }
+
+    if (!$('customerName').value.trim()) {
+
+        alert('Informe seu nome.');
+
+        return;
+
+    }
+
+    const whatsapp = WHATSAPP_NUMBER
+
+        .replace(/\D/g, '');
+
+    if (!/^55\d{10,11}$/.test(whatsapp)) {
+
+        alert(
+
+            'O WhatsApp comercial ainda não foi configurado.'
+
+        );
+
+        return;
+
+    }
+
+    const t = checkoutTotals();
+
+    const date = $('orderDate').value
+
+        .split('-')
+
+        .reverse()
+
+        .join('/');
+
+    const lines = [];
+
+    if (TEST_MODE) {
+
+        lines.push(
+
+            '*PEDIDO DE TESTE — NÃO PRODUZIR*',
+
+            ''
+
+        );
+
+    }
+
+    lines.push(
+
+        '*BLISS ATELIER*',
+
+        'Made with grace, shared with love.',
+
+        '',
+
+        '*SOLICITAÇÃO DE ENCOMENDA*',
+
+        '',
+
+        '*DADOS DO CLIENTE*',
+
+        `Nome: ${$('customerName').value.trim()}`,
+
+        `WhatsApp: ${$('customerPhone').value.trim()}`,
+
+        '',
+
+        '*PRODUTOS*'
+
+    );
+
+    cart.forEach((x, i) => {
+
+        const p = products.find(p => p.id === x.id);
+
+        const unit = price(x.id, x.decor);
+
+        lines.push(
+
+            '',
+
+            `*${i + 1}. ${p.name}*`,
+
+            `Quantidade: ${x.qty}`,
+
+            `Cobertura: ${x.cover}`,
+
+            `Decoração: ${x.decor}`,
+
+            `Valor: ${unit === null
+
+                ? 'A consultar'
+
+                : money(unit * x.qty)}`
+
+        );
+
+    });
+
+    lines.push(
+
+        '',
+
+        '*AGENDAMENTO*',
+
+        `Data: ${date}`,
+
+        `Horário: ${$('orderTime').value}`,
+
+        '',
+
+        '*RECEBIMENTO*'
+
+    );
+
+    if (deliveryMethod() === 'delivery') {
+
+        lines.push(
+
+            'Modalidade: Entrega',
+
+            `Bairro: ${$('neighborhood').value.trim()}`,
+
+            `Endereço: ${$('street').value.trim()}, ${$('addressNumber').value.trim()}`,
+
+            `Complemento: ${$('complement').value.trim() || 'Não informado'}`,
+
+            `Referência: ${$('reference').value.trim() || 'Não informado'}`
+
+        );
+
+    } else {
+
+        lines.push('Modalidade: Retirada');
+
+    }
+
+    lines.push(
+
+        '',
+
+        '*RESUMO FINANCEIRO — PROVISÓRIO*',
+
+        `Produtos: ${t.subtotal.unknown
+
+            ? 'A consultar'
+
+            : displayCents(t.subtotal.cents)}`,
+
+        `Entrega: ${displayCents(t.delivery)}`,
+
+        `Total: ${displayCents(t.total)}`,
+
+        `Sinal de 50%: ${displayCents(t.deposit)}`,
+
+        `Restante: ${displayCents(t.remaining)}`,
+
+        '',
+
+        '*OBSERVAÇÕES*',
+
+        $('observations').value.trim() || 'Nenhuma',
+
+        '',
+
+        'Estou ciente de que os valores e a disponibilidade precisam ser confirmados antes do pagamento.'
+
+    );
+
+    const message = lines.join('\n');
+
+    const url =
+
+        `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
+
+    window.location.href = url;
+
+});
+
+/* =========================================
+   FECHAR JANELAS
+========================================= */
+
+document.querySelectorAll(
+
+    '[data-close]'
+
+).forEach(b => {
 
     b.addEventListener('click', () => {
 
@@ -1137,6 +2079,10 @@ document.querySelectorAll('[data-close]').forEach(b => {
 /* INICIAR LOJA */
 
 renderCart();
+
+updateMinimumDate();
+
+toggleDelivery();
 
 </script>
 
