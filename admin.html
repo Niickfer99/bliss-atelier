@@ -1,0 +1,1799 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Bliss Atelier | Management Studio</title>
+
+<link rel="icon" href="logo.png">
+
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+:root {
+    --bordeaux: #641F35;
+    --champagne: #E8D5B5;
+    --ivory: #F7F0E5;
+    --gold: #B58B53;
+    --chocolate: #38231F;
+    --white: #fffdf9;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--ivory);
+    color: var(--chocolate);
+    font: 14px Montserrat, sans-serif;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+h1, h2, h3 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 600;
+    color: var(--bordeaux);
+}
+
+h1 {
+    font-size: 42px;
+    margin: 0 0 12px;
+}
+
+h2 {
+    font-size: 32px;
+}
+
+button, input, select, textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+input, select, textarea {
+    width: 100%;
+    border: 1px solid var(--champagne);
+    background: white;
+    padding: 12px;
+    border-radius: 5px;
+    color: var(--chocolate);
+}
+
+input[type="checkbox"] {
+    width: auto;
+    accent-color: var(--bordeaux);
+}
+
+label {
+    display: block;
+    margin: 16px 0 8px;
+    font-weight: 500;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+}
+
+.primary {
+    background: var(--bordeaux);
+    color: white;
+    border: 0;
+    border-radius: 5px;
+    padding: 13px 20px;
+}
+
+.secondary {
+    background: transparent;
+    color: var(--bordeaux);
+    border: 1px solid var(--bordeaux);
+    border-radius: 5px;
+    padding: 10px 15px;
+}
+
+.primary:hover:not(:disabled) {
+    background: #82304a;
+}
+
+/* LOGIN */
+
+.login-screen {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 25px;
+}
+
+.login-card {
+    background: var(--white);
+    width: 100%;
+    max-width: 440px;
+    padding: 35px;
+    border: 1px solid var(--champagne);
+    box-shadow: 0 15px 50px #641f3510;
+}
+
+.login-logo {
+    width: 100%;
+    max-width: 300px;
+    display: block;
+    margin: auto;
+}
+
+.login-card h2 {
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.login-card p {
+    text-align: center;
+    line-height: 1.6;
+}
+
+.login-card .primary {
+    width: 100%;
+    margin-top: 25px;
+}
+
+.tagline {
+    color: var(--gold);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 19px;
+    font-style: italic;
+}
+
+/* PAINEL */
+
+.sidebar {
+    position: fixed;
+    width: 260px;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--bordeaux);
+    color: var(--champagne);
+    padding: 25px 15px;
+}
+
+.brand {
+    text-align: center;
+    padding: 15px 0 30px;
+}
+
+.brand h2 {
+    color: var(--champagne);
+    font-size: 29px;
+    letter-spacing: 2px;
+    margin: 0;
+}
+
+.brand small {
+    letter-spacing: 2px;
+}
+
+.menu-title {
+    color: var(--champagne);
+    opacity: .7;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 20px 12px 10px;
+}
+
+.menu button {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    color: var(--ivory);
+    padding: 14px 12px;
+    border-radius: 5px;
+    margin-bottom: 4px;
+}
+
+.menu button:hover,
+.menu button.selected {
+    background: #ffffff18;
+    color: var(--champagne);
+}
+
+.menu button:disabled {
+    opacity: .4;
+}
+
+.main {
+    margin-left: 260px;
+    padding: 35px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 35px;
+}
+
+.topbar p {
+    margin: 0;
+    color: #78665c;
+}
+
+.mobile-menu {
+    display: none;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 18px;
+}
+
+.stat-card {
+    background: var(--white);
+    border: 1px solid var(--champagne);
+    padding: 25px;
+    border-radius: 8px;
+}
+
+.stat-card small {
+    color: #78665c;
+}
+
+.stat-card strong {
+    display: block;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    color: var(--bordeaux);
+    font-size: 42px;
+    margin-top: 10px;
+}
+
+.panel {
+    background: var(--white);
+    border: 1px solid var(--champagne);
+    border-radius: 8px;
+    padding: 25px;
+    margin-top: 25px;
+}
+
+.panel h2 {
+    margin-top: 0;
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+th, td {
+    padding: 15px 12px;
+    border-bottom: 1px solid var(--champagne);
+    vertical-align: middle;
+}
+
+th {
+    color: var(--bordeaux);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+td {
+    font-size: 13px;
+}
+
+.status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+}
+
+.status.active {
+    color: #316345;
+    background: #e8f2e9;
+}
+
+.status.inactive {
+    color: #777;
+    background: #eee;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+}
+
+.actions button {
+    padding: 7px 12px;
+    font-size: 12px;
+}
+
+.notice {
+    padding: 15px;
+    background: var(--champagne);
+    line-height: 1.7;
+    border-radius: 5px;
+    margin: 15px 0;
+}
+
+.message {
+    margin-top: 15px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--bordeaux);
+}
+
+.message.error {
+    color: #a32424;
+}
+
+.message.success {
+    color: #316345;
+}
+
+dialog {
+    width: min(560px, 94vw);
+    max-height: 90vh;
+    overflow: auto;
+    border: 1px solid var(--champagne);
+    border-radius: 8px;
+    padding: 25px;
+    background: var(--ivory);
+}
+
+dialog::backdrop {
+    background: #38231f88;
+}
+
+.dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.dialog-header h2 {
+    margin: 0;
+}
+
+.close {
+    background: none;
+    border: 0;
+    color: var(--bordeaux);
+    font-size: 30px;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+@media (max-width: 800px) {
+
+    .sidebar {
+        display: none;
+        z-index: 10;
+        width: 250px;
+    }
+
+    .sidebar.open {
+        display: block;
+    }
+
+    .main {
+        margin-left: 0;
+        padding: 20px;
+    }
+
+    .mobile-menu {
+        display: inline-block;
+    }
+
+    .topbar {
+        align-items: flex-start;
+    }
+
+    h1 {
+        font-size: 32px;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- TELA DE LOGIN -->
+
+<div id="loginScreen" class="login-screen">
+
+    <div class="login-card">
+
+        <img src="logo.png"
+             class="login-logo"
+             alt="Bliss Atelier">
+
+        <h2>Management Studio</h2>
+
+        <p class="tagline">
+            Made with grace, shared with love.
+        </p>
+
+        <form id="loginForm">
+
+            <label for="email">E-mail</label>
+
+            <input id="email"
+                   type="email"
+                   autocomplete="username"
+                   required>
+
+            <label for="password">Senha</label>
+
+            <input id="password"
+                   type="password"
+                   autocomplete="current-password"
+                   required>
+
+            <button class="primary"
+                    id="loginButton"
+                    type="submit">
+                ENTRAR
+            </button>
+
+            <p id="loginMessage"
+               class="message"
+               role="status"></p>
+
+        </form>
+
+        <p>
+            <a href="index.html"
+               style="color:#641F35">
+                Voltar à loja
+            </a>
+        </p>
+
+    </div>
+
+</div>
+
+<!-- PAINEL ADMINISTRATIVO -->
+
+<div id="adminApp" hidden>
+
+    <aside id="sidebar" class="sidebar">
+
+        <div class="brand">
+
+            <h2>BLISS ATELIER</h2>
+
+            <small>MANAGEMENT STUDIO</small>
+
+        </div>
+
+        <nav class="menu" id="menu">
+
+            <div class="menu-title">PRINCIPAL</div>
+
+            <button data-page="dashboard">
+                Visão geral
+            </button>
+
+            <button disabled>
+                Encomendas · Em breve
+            </button>
+
+            <button disabled>
+                Calendário · Em breve
+            </button>
+
+            <div class="menu-title">CATÁLOGO</div>
+
+            <button data-page="products">
+                Produtos
+            </button>
+
+            <button data-page="product_sizes">
+                Tamanhos e preços
+            </button>
+
+            <button data-page="covers">
+                Coberturas
+            </button>
+
+            <button data-page="decorations">
+                Decorações e coleções
+            </button>
+
+            <button data-page="decoration_sizes">
+                Decorações por tamanho
+            </button>
+
+            <div class="menu-title">OPERAÇÕES</div>
+
+            <button data-page="delivery_fees">
+                Bairros e entregas
+            </button>
+
+            <button disabled>
+                Financeiro · Em breve
+            </button>
+
+            <div class="menu-title">CONTA</div>
+
+            <button id="logoutButton">
+                Sair
+            </button>
+
+        </nav>
+
+    </aside>
+
+    <main class="main">
+
+        <div class="topbar">
+
+            <div>
+
+                <button class="secondary mobile-menu"
+                        id="mobileMenu">
+                    ☰ Menu
+                </button>
+
+                <h1 id="pageTitle">Visão geral</h1>
+
+                <p id="welcome"></p>
+
+            </div>
+
+            <a href="index.html"
+               target="_blank"
+               rel="noopener"
+               style="color:#641F35">
+                Ver loja
+            </a>
+
+        </div>
+
+        <div id="pageMessage"
+             class="message"
+             role="status"></div>
+
+        <div id="pageContent"></div>
+
+    </main>
+
+</div>
+
+<!-- FORMULÁRIO DE CADASTRO E EDIÇÃO -->
+
+<dialog id="editDialog">
+
+    <div class="dialog-header">
+
+        <h2 id="editTitle">Editar</h2>
+
+        <button id="closeDialog"
+                class="close"
+                type="button"
+                aria-label="Fechar">
+            ×
+        </button>
+
+    </div>
+
+    <form id="editForm">
+
+        <div id="editFields"></div>
+
+        <p id="editMessage"
+           class="message"
+           role="status"></p>
+
+        <div class="form-actions">
+
+            <button class="secondary"
+                    id="cancelEdit"
+                    type="button">
+                Cancelar
+            </button>
+
+            <button class="primary"
+                    id="saveButton"
+                    type="submit">
+                Salvar
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+<script>
+
+'use strict';
+
+/* ===================================
+   CONFIGURAÇÃO DO SUPABASE
+=================================== */
+
+const SUPABASE_URL = "https://kguabmqcqpujjyvhqjx.supabase.co"";
+
+const SUPABASE_KEY = "sb_publishable_Q1-ebRIySHmosBMckUdtrg_1j4lbAOM";
+
+/* ===================================
+   FUNÇÕES AUXILIARES
+=================================== */
+
+const $ = id => document.getElementById(id);
+
+let db = null;
+
+let currentPage = 'dashboard';
+
+let editing = null;
+
+let cache = {};
+
+let adminProfile = null;
+
+let pageVersion = 0;
+
+function el(tag, text, className) {
+
+    const element = document.createElement(tag);
+
+    if (text !== undefined && text !== null) {
+        element.textContent = text;
+    }
+
+    if (className) {
+        element.className = className;
+    }
+
+    return element;
+
+}
+
+function message(id, text, type = '') {
+
+    $(id).textContent = text;
+
+    $(id).className = 'message ' + type;
+
+}
+
+function money(value) {
+
+    if (value === null || value === undefined) {
+        return 'A consultar';
+    }
+
+    return Number(value).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+    });
+
+}
+
+function lookup(table, id) {
+
+    return (cache[table] || [])
+        .find(row => row.id === id);
+
+}
+
+function nameOf(table, id) {
+
+    return lookup(table, id)?.name || '—';
+
+}
+
+/* ===================================
+   CONFIGURAÇÃO DOS FORMULÁRIOS
+=================================== */
+
+const configurations = {
+
+    products: {
+
+        title: 'Produtos',
+
+        singular: 'Produto',
+
+        columns: [
+            ['name', 'Produto'],
+            ['description', 'Descrição'],
+            ['active', 'Status']
+        ],
+
+        fields: [
+            ['name', 'Nome', 'text', true],
+            ['description', 'Descrição', 'textarea'],
+            ['image_url', 'URL da fotografia', 'url'],
+            ['sort_order', 'Ordem de exibição', 'integer'],
+            ['active', 'Produto ativo', 'boolean']
+        ]
+
+    },
+
+    product_sizes: {
+
+        title: 'Tamanhos e preços',
+
+        singular: 'Tamanho',
+
+        columns: [
+            ['product_id', 'Produto'],
+            ['name', 'Tamanho'],
+            ['dimensions', 'Dimensões'],
+            ['price', 'Preço'],
+            ['active', 'Status']
+        ],
+
+        fields: [
+            ['product_id', 'Produto', 'products', true],
+            ['name', 'Nome do tamanho', 'text', true],
+            ['dimensions', 'Dimensões', 'text'],
+            ['servings', 'Quantidade de porções', 'text'],
+            ['price', 'Preço (R$)', 'money'],
+            ['sort_order', 'Ordem de exibição', 'integer'],
+            ['active', 'Tamanho ativo', 'boolean']
+        ]
+
+    },
+
+    covers: {
+
+        title: 'Coberturas',
+
+        singular: 'Cobertura',
+
+        columns: [
+            ['product_id', 'Produto'],
+            ['name', 'Cobertura'],
+            ['additional_price', 'Adicional'],
+            ['active', 'Status']
+        ],
+
+        fields: [
+            ['product_id', 'Produto', 'products', true],
+            ['name', 'Nome da cobertura', 'text', true],
+            ['description', 'Descrição', 'textarea'],
+            ['image_url', 'URL da fotografia', 'url'],
+            ['additional_price', 'Valor adicional (R$)', 'money'],
+            ['sort_order', 'Ordem de exibição', 'integer'],
+            ['active', 'Cobertura ativa', 'boolean']
+        ]
+
+    },
+
+    decorations: {
+
+        title: 'Decorações e coleções',
+
+        singular: 'Decoração',
+
+        columns: [
+            ['product_id', 'Produto'],
+            ['name', 'Decoração'],
+            ['collection', 'Coleção'],
+            ['active', 'Status']
+        ],
+
+        fields: [
+            ['product_id', 'Produto', 'products', true],
+            ['name', 'Nome da decoração', 'text', true],
+            ['description', 'Descrição', 'textarea'],
+            ['collection', 'Coleção', 'text'],
+            ['image_url', 'URL da fotografia', 'url'],
+            ['sort_order', 'Ordem de exibição', 'integer'],
+            ['active', 'Decoração ativa', 'boolean']
+        ]
+
+    },
+
+    decoration_sizes: {
+
+        title: 'Decorações por tamanho',
+
+        singular: 'Combinação',
+
+        columns: [
+            ['decoration_id', 'Decoração'],
+            ['size_id', 'Tamanho'],
+            ['additional_price', 'Adicional'],
+            ['active', 'Status']
+        ],
+
+        fields: [
+            ['decoration_id', 'Decoração', 'decorations', true],
+            ['size_id', 'Tamanho', 'product_sizes', true],
+            ['additional_price', 'Valor adicional (R$)', 'money'],
+            ['active', 'Combinação ativa', 'boolean']
+        ]
+
+    },
+
+    delivery_fees: {
+
+        title: 'Bairros e entregas',
+
+        singular: 'Bairro',
+
+        columns: [
+            ['neighborhood', 'Bairro'],
+            ['city', 'Cidade'],
+            ['fee', 'Taxa de entrega'],
+            ['active', 'Status']
+        ],
+
+        fields: [
+            ['neighborhood', 'Bairro', 'text', true],
+            ['city', 'Cidade', 'text', true],
+            ['fee', 'Taxa de entrega (R$)', 'money'],
+            ['active', 'Entrega ativa', 'boolean']
+        ]
+
+    }
+
+};
+
+/* ===================================
+   AUTENTICAÇÃO
+=================================== */
+
+async function verifyAdmin(userId) {
+
+    const { data, error } = await db
+        .from('admins')
+        .select('name, active')
+        .eq('user_id', userId)
+        .eq('active', true)
+        .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+        throw new Error(
+            'Esta conta não possui autorização administrativa.'
+        );
+    }
+
+    return data;
+
+}
+
+async function enterAdmin(user) {
+
+    adminProfile = await verifyAdmin(user.id);
+
+    $('welcome').textContent =
+        'Bem-vinda, ' + adminProfile.name;
+
+    $('password').value = '';
+
+    $('loginScreen').hidden = true;
+
+    $('adminApp').hidden = false;
+
+    await navigate('dashboard');
+
+}
+
+function showLogin() {
+
+    pageVersion++;
+
+    adminProfile = null;
+
+    cache = {};
+
+    editing = null;
+
+    $('pageContent').replaceChildren();
+
+    $('welcome').textContent = '';
+
+    if ($('editDialog').open) {
+        $('editDialog').close();
+    }
+
+    $('adminApp').hidden = true;
+
+    $('loginScreen').hidden = false;
+
+}
+
+$('loginForm').addEventListener('submit', async event => {
+
+    event.preventDefault();
+
+    if (!db) {
+        message('loginMessage',
+            'Configure a conexão com o Supabase.',
+            'error'
+        );
+        return;
+    }
+
+    $('loginButton').disabled = true;
+
+    message('loginMessage', 'Verificando acesso...');
+
+    try {
+
+        const { data, error } =
+            await db.auth.signInWithPassword({
+
+                email: $('email').value.trim(),
+
+                password: $('password').value
+
+            });
+
+        if (error) throw error;
+
+        await enterAdmin(data.user);
+
+        message('loginMessage', '');
+
+    } catch (error) {
+
+        await db.auth.signOut();
+
+        showLogin();
+
+        message('loginMessage', error.message, 'error');
+
+    } finally {
+
+        $('loginButton').disabled = false;
+
+    }
+
+});
+
+$('logoutButton').addEventListener('click', async () => {
+
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+        message('pageMessage', error.message, 'error');
+        return;
+    }
+
+    showLogin();
+
+});
+
+/* ===================================
+   CARREGAR DADOS
+=================================== */
+
+async function loadTable(table) {
+
+    let query = db.from(table).select('*');
+
+    if ([
+        'products',
+        'product_sizes',
+        'covers',
+        'decorations'
+    ].includes(table)) {
+
+        query = query.order('sort_order');
+
+    }
+
+    if (table === 'delivery_fees') {
+
+        query = query.order('neighborhood');
+
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+
+    cache[table] = data || [];
+
+    return cache[table];
+
+}
+
+async function loadCatalog() {
+
+    await Promise.all(
+
+        Object.keys(configurations).map(loadTable)
+
+    );
+
+}
+
+/* ===================================
+   NAVEGAÇÃO
+=================================== */
+
+async function navigate(page) {
+
+    if (!adminProfile) return;
+
+    const version = ++pageVersion;
+
+    currentPage = page;
+
+    $('sidebar').classList.remove('open');
+
+    document.querySelectorAll('[data-page]')
+        .forEach(button => {
+
+            button.classList.toggle(
+                'selected',
+                button.dataset.page === page
+            );
+
+        });
+
+    $('pageTitle').textContent =
+        page === 'dashboard'
+        ? 'Visão geral'
+        : configurations[page].title;
+
+    message('pageMessage', '');
+
+    $('pageContent').replaceChildren(
+        el('p', 'Carregando...')
+    );
+
+    try {
+
+        await loadCatalog();
+
+        if (version !== pageVersion || !adminProfile) {
+            return;
+        }
+
+        if (page === 'dashboard') {
+
+            renderDashboard();
+
+        } else {
+
+            renderTable(page);
+
+        }
+
+    } catch (error) {
+
+        if (version !== pageVersion) return;
+
+        $('pageContent').replaceChildren();
+
+        message('pageMessage', error.message, 'error');
+
+    }
+
+}
+
+document.querySelectorAll('[data-page]')
+    .forEach(button => {
+
+        button.addEventListener('click', () => {
+
+            navigate(button.dataset.page);
+
+        });
+
+    });
+
+$('mobileMenu').addEventListener('click', () => {
+
+    $('sidebar').classList.toggle('open');
+
+});
+
+/* ===================================
+   DASHBOARD
+=================================== */
+
+function renderDashboard() {
+
+    const cards = el('div', null, 'cards');
+
+    const statistics = [
+
+        ['Produtos ativos',
+            cache.products.filter(x => x.active).length],
+
+        ['Tamanhos cadastrados',
+            cache.product_sizes.length],
+
+        ['Coberturas ativas',
+            cache.covers.filter(x => x.active).length],
+
+        ['Decorações ativas',
+            cache.decorations.filter(x => x.active).length],
+
+        ['Bairros cadastrados',
+            cache.delivery_fees.length]
+
+    ];
+
+    statistics.forEach(([label, value]) => {
+
+        const card = el('div', null, 'stat-card');
+
+        card.append(
+            el('small', label),
+            el('strong', value)
+        );
+
+        cards.append(card);
+
+    });
+
+    const panel = el('div', null, 'panel');
+
+    panel.append(
+        el('h2', 'Bem-vinda à Bliss Atelier'),
+        el('p',
+            'Gerencie seu catálogo, preços, coberturas, decorações e entregas em um só lugar.'
+        ),
+        el('div',
+            'O catálogo já está conectado ao banco de dados. A loja pública será integrada na próxima etapa.',
+            'notice'
+        )
+    );
+
+    $('pageContent').replaceChildren(cards, panel);
+
+}
+
+/* ===================================
+   TABELAS
+=================================== */
+
+function renderValue(field, value) {
+
+    if (field === 'active') {
+
+        return el(
+            'span',
+            value ? 'Ativo' : 'Inativo',
+            'status ' + (value ? 'active' : 'inactive')
+        );
+
+    }
+
+    if ([
+        'price',
+        'additional_price',
+        'fee'
+    ].includes(field)) {
+
+        return el('span', money(value));
+
+    }
+
+    const references = {
+
+        product_id: 'products',
+
+        decoration_id: 'decorations',
+
+        size_id: 'product_sizes'
+
+    };
+
+    if (references[field]) {
+
+        return el(
+            'span',
+            nameOf(references[field], value)
+        );
+
+    }
+
+    return el('span', value ?? '—');
+
+}
+
+function renderTable(tableName) {
+
+    const config = configurations[tableName];
+
+    const rows = cache[tableName] || [];
+
+    const panel = el('div', null, 'panel');
+
+    const toolbar = el('div', null, 'toolbar');
+
+    const add = el(
+        'button',
+        '+ Novo cadastro',
+        'primary'
+    );
+
+    add.addEventListener('click', () => {
+
+        openEditor(tableName);
+
+    });
+
+    toolbar.append(
+        el('span', `${rows.length} registros`),
+        add
+    );
+
+    const wrap = el('div', null, 'table-wrap');
+
+    const table = el('table');
+
+    const thead = el('thead');
+
+    const header = el('tr');
+
+    config.columns.forEach(([field, label]) => {
+
+        header.append(el('th', label));
+
+    });
+
+    header.append(el('th', 'Ações'));
+
+    thead.append(header);
+
+    const tbody = el('tbody');
+
+    rows.forEach(row => {
+
+        const tr = el('tr');
+
+        config.columns.forEach(([field]) => {
+
+            const td = el('td');
+
+            td.append(renderValue(field, row[field]));
+
+            tr.append(td);
+
+        });
+
+        const td = el('td');
+
+        const actions = el('div', null, 'actions');
+
+        const edit = el('button', 'Editar', 'secondary');
+
+        edit.addEventListener('click', () => {
+
+            openEditor(tableName, row);
+
+        });
+
+        const toggle = el(
+            'button',
+            row.active ? 'Desativar' : 'Ativar',
+            'secondary'
+        );
+
+        toggle.addEventListener('click', () => {
+
+            toggleActive(tableName, row, toggle);
+
+        });
+
+        actions.append(edit, toggle);
+
+        td.append(actions);
+
+        tr.append(td);
+
+        tbody.append(tr);
+
+    });
+
+    table.append(thead, tbody);
+
+    wrap.append(table);
+
+    panel.append(toolbar, wrap);
+
+    if (!rows.length) {
+
+        panel.append(
+            el('p', 'Nenhum registro cadastrado.')
+        );
+
+    }
+
+    $('pageContent').replaceChildren(panel);
+
+}
+
+/* ===================================
+   FORMULÁRIOS
+=================================== */
+
+function openEditor(tableName, row = null) {
+
+    const config = configurations[tableName];
+
+    editing = {
+        table: tableName,
+        row: row
+    };
+
+    $('editTitle').textContent =
+        (row ? 'Editar ' : 'Novo ') + config.singular;
+
+    $('editFields').replaceChildren();
+
+    message('editMessage', '');
+
+    config.fields.forEach(
+        ([field, label, type, required]) => {
+
+        const wrapper = el('div');
+
+        const caption = el('label', label);
+
+        caption.htmlFor = 'field_' + field;
+
+        let input;
+
+        if (type === 'textarea') {
+
+            input = el('textarea');
+
+            input.rows = 3;
+
+        } else if (configurations[type]) {
+
+            input = el('select');
+
+            const empty = el('option', 'Selecione...');
+
+            empty.value = '';
+
+            input.append(empty);
+
+            (cache[type] || []).forEach(item => {
+
+                const option = el('option', item.name);
+
+                option.value = item.id;
+
+                input.append(option);
+
+            });
+
+        } else {
+
+            input = el('input');
+
+            if (type === 'boolean') {
+
+                input.type = 'checkbox';
+
+            } else if (
+                type === 'money' ||
+                type === 'integer'
+            ) {
+
+                input.type = 'number';
+
+                input.step =
+                    type === 'money' ? '0.01' : '1';
+
+                input.min = '0';
+
+            } else {
+
+                input.type = type;
+
+            }
+
+        }
+
+        input.id = 'field_' + field;
+
+        input.required = Boolean(required);
+
+        if (type === 'boolean') {
+
+            input.checked = row ? row[field] : true;
+
+        } else {
+
+            input.value = row?.[field] ??
+                (field === 'city' ? 'Taubaté' :
+                 type === 'integer' ? 0 :
+                 field === 'additional_price' ? 0 : '');
+
+        }
+
+        if (
+            row &&
+            tableName === 'decoration_sizes' &&
+            ['decoration_id', 'size_id'].includes(field)
+        ) {
+
+            input.disabled = true;
+
+        }
+
+        wrapper.append(caption, input);
+
+        $('editFields').append(wrapper);
+
+    });
+
+    $('editDialog').showModal();
+
+}
+
+function applyIdentity(query, table, row) {
+
+    if (table === 'decoration_sizes') {
+
+        return query
+            .eq('decoration_id', row.decoration_id)
+            .eq('size_id', row.size_id);
+
+    }
+
+    return query.eq('id', row.id);
+
+}
+
+/* ===================================
+   SALVAR CADASTROS
+=================================== */
+
+$('editForm').addEventListener('submit', async event => {
+
+    event.preventDefault();
+
+    if (!editing || !adminProfile) return;
+
+    const { table, row } = editing;
+
+    const config = configurations[table];
+
+    const payload = {};
+
+    for (const [field, label, type, required]
+        of config.fields) {
+
+        const input = $('field_' + field);
+
+        if (input.disabled) continue;
+
+        if (type === 'boolean') {
+
+            payload[field] = input.checked;
+
+        } else if (
+            type === 'money' ||
+            type === 'integer'
+        ) {
+
+            payload[field] = input.value === ''
+                ? null
+                : Number(input.value);
+
+        } else {
+
+            payload[field] = input.value.trim() || null;
+
+        }
+
+        if (required && !payload[field]) {
+
+            message(
+                'editMessage',
+                'Preencha o campo ' + label,
+                'error'
+            );
+
+            return;
+
+        }
+
+    }
+
+    if (table === 'decoration_sizes' && !row) {
+
+        const decoration = lookup(
+            'decorations',
+            payload.decoration_id
+        );
+
+        const size = lookup(
+            'product_sizes',
+            payload.size_id
+        );
+
+        if (
+            !decoration ||
+            !size ||
+            decoration.product_id !== size.product_id
+        ) {
+
+            message(
+                'editMessage',
+                'A decoração e o tamanho devem pertencer ao mesmo produto.',
+                'error'
+            );
+
+            return;
+
+        }
+
+    }
+
+    $('saveButton').disabled = true;
+
+    message('editMessage', 'Salvando...');
+
+    try {
+
+        let query;
+
+        if (row) {
+
+            query = applyIdentity(
+                db.from(table).update(payload),
+                table,
+                row
+            );
+
+        } else {
+
+            query = db.from(table).insert(payload);
+
+        }
+
+        const { data, error } =
+            await query.select();
+
+        if (error) throw error;
+
+        if (!data || data.length !== 1) {
+
+            throw new Error(
+                'Não foi possível confirmar o salvamento.'
+            );
+
+        }
+
+        $('editDialog').close();
+
+        await navigate(table);
+
+        message(
+            'pageMessage',
+            'Cadastro salvo com sucesso!',
+            'success'
+        );
+
+    } catch (error) {
+
+        message('editMessage', error.message, 'error');
+
+    } finally {
+
+        $('saveButton').disabled = false;
+
+    }
+
+});
+
+/* ===================================
+   ATIVAR E DESATIVAR
+=================================== */
+
+async function toggleActive(table, row, button) {
+
+    if (!adminProfile) return;
+
+    const action = row.active
+        ? 'desativar'
+        : 'ativar';
+
+    if (!confirm(
+        `Deseja ${action} este cadastro?`
+    )) return;
+
+    button.disabled = true;
+
+    try {
+
+        const query = applyIdentity(
+
+            db.from(table).update({
+                active: !row.active
+            }),
+
+            table,
+
+            row
+
+        );
+
+        const { data, error } =
+            await query.select();
+
+        if (error) throw error;
+
+        if (!data || data.length !== 1) {
+
+            throw new Error(
+                'Alteração não confirmada.'
+            );
+
+        }
+
+        await navigate(table);
+
+        message(
+            'pageMessage',
+            'Status atualizado!',
+            'success'
+        );
+
+    } catch (error) {
+
+        message('pageMessage', error.message, 'error');
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+$('closeDialog').addEventListener('click', () => {
+
+    if (!$('saveButton').disabled) {
+        $('editDialog').close();
+    }
+
+});
+
+$('cancelEdit').addEventListener('click', () => {
+
+    if (!$('saveButton').disabled) {
+        $('editDialog').close();
+    }
+
+});
+
+$('editDialog').addEventListener('cancel', event => {
+
+    if ($('saveButton').disabled) {
+        event.preventDefault();
+    }
+
+});
+
+/* ===================================
+   INICIALIZAÇÃO
+=================================== */
+
+async function initialize() {
+
+    if (
+        SUPABASE_URL.includes('COLE_') ||
+        SUPABASE_KEY.includes('COLE_')
+    ) {
+
+        message(
+            'loginMessage',
+            'Configure a URL e a chave pública do Supabase.',
+            'error'
+        );
+
+        $('loginButton').disabled = true;
+
+        return;
+
+    }
+
+    try {
+
+        db = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        );
+
+        db.auth.onAuthStateChange(event => {
+
+            if (event === 'SIGNED_OUT') {
+
+                showLogin();
+
+            }
+
+        });
+
+        const { data, error } =
+            await db.auth.getSession();
+
+        if (error) throw error;
+
+        if (data.session) {
+
+            const { data: userData, error: userError } =
+                await db.auth.getUser();
+
+            if (userError) throw userError;
+
+            await enterAdmin(userData.user);
+
+        }
+
+    } catch (error) {
+
+        if (db) {
+            await db.auth.signOut();
+        }
+
+        showLogin();
+
+        message('loginMessage', error.message, 'error');
+
+    }
+
+}
+
+initialize();
+
+</script>
+
+</body>
+</html>
