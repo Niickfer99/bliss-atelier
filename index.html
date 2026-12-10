@@ -578,7 +578,7 @@ input[type="checkbox"] {
     </p>
 
     <p>
-        Catálogo em preparação. Valores provisórios.
+        Catálogo em preparação. Modo de teste.
     </p>
 </section>
 
@@ -904,7 +904,7 @@ input[type="checkbox"] {
             </div>
 
             <p class="note">
-                Valores provisórios, sujeitos à confirmação.
+                Valores sujeitos à confirmação.
                 O sinal inclui a taxa de entrega.
             </p>
 
@@ -961,81 +961,40 @@ const WHATSAPP_NUMBER = "5512981016203";
 
 const TEST_MODE = true;
 
-/* TAXAS PROVISÓRIAS EM REAIS */
-
-const deliveryFees = {
-
-    'Vila São José': 5.00,
-
-    'Centro': 8.00,
-
-    'Jardim das Nações': 10.00,
-
-    'Independência': 10.00,
-
-    'Vila São Geraldo': 12.00,
-
-    'Estiva': 12.00,
-
-    'Quiririm': 18.00
-
+const SUPABASE_URL = "https://kguabmqcqpujjjyvhqjx.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Q1-ebRIySHmosBMckUdtrg_1j4lbAOM";
+let products = [], covers = [], decorations = [], combinations = [];
+let deliveryFees = Object.create(null);
+let ready = false;
+const price = (id, decor, cover) => {
+    const p = products.find(x => x.id === id);
+    const c = covers.find(x => x.id === cover && x.product_id === p?.product_id);
+    const d = decorations.find(x => x.id === decor && x.product_id === p?.product_id);
+    const link = combinations.find(x => x.size_id === id && x.decoration_id === decor);
+    if (!p || !c || !d || !link) return null;
+    const values = [p.price,c.additional_price,link.additional_price];
+    if (values.some(v => v == null || !Number.isFinite(Number(v)) || Number(v)<0)) return null;
+    return values.reduce((sum,v)=>sum+Math.round(Number(v)*100),0)/100;
 };
-
-/* PRODUTOS */
-
-const products = [
-
-    {
-        id: 'mini',
-        name: 'Mini Bliss',
-        dimensions: '10 × 5 × 5 cm',
-        description: 'Um pequeno momento de felicidade.'
-    },
-
-    {
-        id: 'medium',
-        name: 'Medium Bliss',
-        dimensions: '15 × 10 × 5 cm',
-        description: 'Perfeita para compartilhar.'
-    },
-
-    {
-        id: 'family',
-        name: 'Family Bliss',
-        dimensions: '31 × 14 × 5 cm · Aproximadamente 15 porções',
-        description: 'Para celebrar momentos especiais.'
-    }
-
-];
-
-/* DECORAÇÕES PROVISÓRIAS */
-
-const decorations = [
-
-    ['Classic Bliss', 'Ganache tradicional'],
-
-    ['Starry Christmas', 'Estrelas de chocolate'],
-
-    ['Golden Christmas', 'Árvore e detalhes dourados'],
-
-    ['Strawberry Bliss', 'Morangos'],
-
-    ['Cherry Elegance', 'Cerejas'],
-
-    ['Nutty Bliss', 'Nozes']
-
-];
-
-/* PREÇOS PROVISÓRIOS */
-
-const price = (id, decor) =>
-
-    id === 'family' && decor === 'Classic Bliss'
-
-        ? 119.90
-
-        : null;
-
+const coverName = id => covers.find(x=>x.id===id)?.name || 'Cobertura indisponível';
+const decorName = id => decorations.find(x=>x.id===id)?.name || 'Decoração indisponível';
+async function loadCatalog() {
+    const tables = ['products','product_sizes','covers','decorations','decoration_sizes','delivery_fees'];
+    const results = await Promise.all(tables.map(async table => {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*&active=eq.true`, {headers:{apikey:SUPABASE_KEY},cache:'no-store'});
+        if (!response.ok) throw new Error('Falha ao consultar '+table);
+        return response.json();
+    }));
+    const [parents,sizes,cs,ds,links,fees] = results;
+    const sorted = xs => xs.sort((a,b)=>(a.sort_order??0)-(b.sort_order??0));
+    products = sorted(sizes).filter(x=>parents.some(p=>p.id===x.product_id)).map(x=>{
+        const p=parents.find(p=>p.id===x.product_id);
+        return {...x,description:p.description||'',dimensions:[x.dimensions,x.servings].filter(Boolean).join(' · '),image_url:p.image_url};
+    });
+    covers=sorted(cs); decorations=sorted(ds); combinations=links;
+    deliveryFees=Object.create(null);
+    fees.filter(x=>normalize(x.city||'')==='taubate' && x.fee!=null && Number.isFinite(Number(x.fee)) && Number(x.fee)>=0).forEach(x=>deliveryFees[x.neighborhood]=Number(x.fee));
+}
 /* =========================================
    FUNÇÕES AUXILIARES
 ========================================= */
@@ -1091,44 +1050,9 @@ function normalize(text) {
 let cart = [];
 
 try {
-
-    const saved = JSON.parse(
-
-        localStorage.getItem('bliss-cart-v1') || '[]'
-
-    );
-
-    if (Array.isArray(saved)) {
-
-        cart = saved.filter(x =>
-
-            x &&
-
-            products.some(p => p.id === x.id) &&
-
-            decorations.some(d => d[0] === x.decor) &&
-
-            Array.from($('cover').options).some(
-
-                o => o.value === x.cover
-
-            ) &&
-
-            Number.isInteger(x.qty) &&
-
-            x.qty >= 1 &&
-
-            x.qty <= 99
-
-        );
-
-    }
-
-} catch (e) {
-
-    cart = [];
-
-}
+ const saved=JSON.parse(localStorage.getItem('bliss-cart-v2')||'[]');
+ if(Array.isArray(saved)) cart=saved.filter(x=>x && typeof x.id==='string' && typeof x.cover==='string' && typeof x.decor==='string' && Number.isInteger(x.qty) && x.qty>=1 && x.qty<=99);
+} catch(e) {}
 
 let active = null;
 
@@ -1138,7 +1062,7 @@ function save() {
 
         localStorage.setItem(
 
-            'bliss-cart-v1',
+            'bliss-cart-v2',
 
             JSON.stringify(cart)
 
@@ -1154,98 +1078,36 @@ function save() {
    CRIAR VITRINE
 ========================================= */
 
-for (const p of products) {
-
-    const card = node('article', undefined, 'product');
-
-    const image = node('div', undefined, 'product-image');
-
-    const logo = node('img');
-
-    logo.src = 'logo.png';
-
-    logo.alt = 'Imagem provisória da marca';
-
-    image.append(logo);
-
-    const b = node(
-
-        'button',
-
-        'PERSONALIZAR MINHA TORTA',
-
-        'primary'
-
-    );
-
-    b.addEventListener('click', () => {
-
-        openProduct(p);
-
-    });
-
-    card.append(
-
-        image,
-
-        node('h3', p.name),
-
-        node('p', p.description),
-
-        node('p', p.dimensions),
-
-        node(
-
-            'p',
-
-            p.id === 'family'
-
-                ? 'Classic: R$ 119,90 (provisório)'
-
-                : 'A consultar',
-
-            'price'
-
-        ),
-
-        b
-
-    );
-
-    $('products').append(card);
-
+function renderCatalog() {
+ $('products').replaceChildren();
+ for(const p of products) {
+  const card=node('article',undefined,'product');
+  const image=node('div',undefined,'product-image');
+  const img=node('img'); img.src=p.image_url||'logo.png'; img.alt=p.name;
+  img.onerror=()=>{img.onerror=null;img.src='logo.png';}; image.append(img);
+  const button=node('button','PERSONALIZAR MINHA TORTA','primary');
+  button.disabled=!covers.some(c=>decorations.some(d=>price(p.id,d.id,c.id)!==null));
+  button.onclick=()=>openProduct(p);
+  card.append(image,node('h3',p.name),node('p',p.description),node('p',p.dimensions),node('p',p.price==null?'A consultar':'A partir de '+money(Number(p.price)),'price'),button);
+  $('products').append(card);
+ }
+ if(!products.length) $('products').append(node('p','Nenhum produto disponível no momento.'));
+ $('neighborhoodList').replaceChildren();
+ for(const bairro of Object.keys(deliveryFees).sort()) {const o=node('option');o.value=bairro;$('neighborhoodList').append(o);}
 }
-
-/* =========================================
-   CRIAR DECORAÇÕES
-========================================= */
-
-for (const [i, d] of decorations.entries()) {
-
-    const label = node('label', undefined, 'decor');
-
-    const radio = node('input');
-
-    radio.type = 'radio';
-
-    radio.name = 'decoration';
-
-    radio.value = d[0];
-
-    radio.defaultChecked = i === 0;
-
-    radio.checked = i === 0;
-
-    radio.required = true;
-
-    const content = node('span', d[0]);
-
-    content.append(node('small', d[1]));
-
-    label.append(radio, content);
-
-    $('decorations').append(label);
-
+function renderOptions(p) {
+ $('cover').replaceChildren(); $('decorations').replaceChildren();
+ for(const c of covers.filter(c=>c.product_id===p.product_id)) {
+  const o=node('option',c.name+(Number(c.additional_price)>0?' (+ '+money(Number(c.additional_price))+')':''));o.value=c.id;$('cover').append(o);
+ }
+ for(const d of decorations.filter(d=>d.product_id===p.product_id && combinations.some(l=>l.size_id===p.id&&l.decoration_id===d.id))) {
+  const label=node('label',undefined,'decor'); const radio=node('input');radio.type='radio';radio.name='decoration';radio.value=d.id;radio.required=true;
+  radio.defaultChecked=!$('decorations').children.length;radio.checked=radio.defaultChecked;
+  const content=node('span',d.name);const link=combinations.find(l=>l.size_id===p.id&&l.decoration_id===d.id);
+  content.append(node('small',[d.description,d.collection,Number(link.additional_price)>0?'+ '+money(Number(link.additional_price)):''].filter(Boolean).join(' · ')));
+  if(d.image_url){const img=node('img');img.src=d.image_url;img.alt=d.name;img.style.cssText='width:100%;max-height:100px;object-fit:contain';img.onerror=()=>img.remove();content.append(img);}
+  label.append(radio,content);$('decorations').append(label);
+ }
 }
 
 function chosen() {
@@ -1266,7 +1128,7 @@ function chosen() {
 
         )
 
-    ).value;
+    )?.value;
 
 }
 
@@ -1276,7 +1138,7 @@ function update() {
 
     const q = Number($('qty').value);
 
-    const p = price(active.id, chosen());
+    const p = price(active.id, chosen(), $('cover').value);
 
     $('estimate').textContent =
 
@@ -1286,7 +1148,7 @@ function update() {
 
         : Number.isInteger(q) && q >= 1 && q <= 99
 
-        ? `Subtotal provisório: ${money(p * q)}`
+        ? `Subtotal: ${money(p * q)}`
 
         : 'Informe uma quantidade válida';
 
@@ -1297,6 +1159,7 @@ function openProduct(p) {
     active = p;
 
     $('customForm').reset();
+    renderOptions(p);
 
     $('productTitle').textContent = p.name;
 
@@ -1318,7 +1181,7 @@ $('customForm').addEventListener('submit', e => {
 
     if (
 
-        !active ||
+        !ready || !active || price(active.id, chosen(), $('cover').value) === null ||
 
         !$('customForm').reportValidity()
 
@@ -1356,7 +1219,7 @@ function productTotals() {
 
     for (const x of cart) {
 
-        const unit = price(x.id, x.decor);
+        const unit = price(x.id, x.decor, x.cover);
 
         if (unit === null) {
 
@@ -1400,7 +1263,7 @@ function renderCart() {
 
         const p = products.find(p => p.id === x.id);
 
-        const unit = price(x.id, x.decor);
+        const unit = price(x.id, x.decor, x.cover);
 
         const row = node('div', undefined, 'item');
 
@@ -1416,11 +1279,11 @@ function renderCart() {
 
         row.append(
 
-            node('strong', `${x.qty} × ${p.name}`),
+            node('strong', `${x.qty} × ${p?.name || 'Tamanho indisponível'}`),
 
-            node('div', x.cover),
+            node('div', coverName(x.cover)),
 
-            node('div', x.decor),
+            node('div', decorName(x.decor)),
 
             node(
 
@@ -1460,7 +1323,7 @@ function renderCart() {
 
         : `Subtotal: ${money(subtotal.cents / 100)}`;
 
-    $('checkoutButton').disabled = !cart.length;
+    $('checkoutButton').disabled = !ready || !cart.length || subtotal.unknown;
 
 }
 
@@ -1475,16 +1338,6 @@ $('bagButton').addEventListener('click', () => {
 /* =========================================
    BAIRROS E TAXAS DE ENTREGA
 ========================================= */
-
-for (const bairro of Object.keys(deliveryFees)) {
-
-    const option = node('option');
-
-    option.value = bairro;
-
-    $('neighborhoodList').append(option);
-
-}
 
 function deliveryMethod() {
 
@@ -1728,17 +1581,17 @@ function updateCheckout() {
 
         const p = products.find(p => p.id === x.id);
 
-        const unit = price(x.id, x.decor);
+        const unit = price(x.id, x.decor, x.cover);
 
         const row = node('div', undefined, 'item');
 
         row.append(
 
-            node('strong', `${x.qty} × ${p.name}`),
+            node('strong', `${x.qty} × ${p?.name || 'Tamanho indisponível'}`),
 
-            node('div', x.cover),
+            node('div', coverName(x.cover)),
 
-            node('div', x.decor),
+            node('div', decorName(x.decor)),
 
             node(
 
@@ -1788,7 +1641,7 @@ function updateCheckout() {
 
             ? 'Taxa de entrega sob consulta.'
 
-            : `Taxa provisória: ${displayCents(t.delivery)}`;
+            : `Taxa de entrega: ${displayCents(t.delivery)}`;
 
 }
 
@@ -1840,7 +1693,7 @@ $('backToBag').addEventListener('click', () => {
    ENVIAR PEDIDO PELO WHATSAPP
 ========================================= */
 
-$('checkoutForm').addEventListener('submit', e => {
+$('checkoutForm').addEventListener('submit', async e => {
 
     e.preventDefault();
 
@@ -1901,6 +1754,17 @@ $('checkoutForm').addEventListener('submit', e => {
 
     }
 
+    const previous = JSON.stringify(checkoutTotals());
+    const previousItems = JSON.stringify(cart.map(x=>[price(x.id,x.decor,x.cover),coverName(x.cover),decorName(x.decor),products.find(p=>p.id===x.id)?.name]));
+    const submit = $('checkoutForm').querySelector('[type=submit]');
+    if(submit.disabled) return;
+    submit.disabled=true;
+    try { await loadCatalog(); ready=true; renderCatalog(); renderCart(); updateCheckout(); }
+    catch(e) {ready=false;renderCart();alert('Não foi possível atualizar o catálogo. Recarregue a página e tente novamente.');return;}
+    finally {submit.disabled=false;}
+    if(productTotals().unknown){alert('Um item não está mais disponível. Volte à sacola e remova-o.');return;}
+    if(previous!==JSON.stringify(checkoutTotals()) || previousItems!==JSON.stringify(cart.map(x=>[price(x.id,x.decor,x.cover),coverName(x.cover),decorName(x.decor),products.find(p=>p.id===x.id)?.name]))){alert('O catálogo ou os valores mudaram. Confira o resumo antes de enviar novamente.');return;}
+    if(!$('checkoutDialog').open || !validateDate() || !$('checkoutForm').reportValidity()) return;
     const t = checkoutTotals();
 
     const date = $('orderDate').value
@@ -1930,7 +1794,7 @@ cart.forEach((x, i) => {
 
     const p = products.find(p => p.id === x.id);
 
-    const cover = x.cover.replace(
+    const cover = coverName(x.cover).replace(
         'Ganache de chocolate',
         'Ganache'
     );
@@ -1938,9 +1802,9 @@ cart.forEach((x, i) => {
     if (i > 0) lines.push('');
 
     lines.push(
-        `*${x.qty}× ${p.name}*`,
+        `*${x.qty}× ${p?.name || 'Tamanho indisponível'}*`,
         `• ${cover}`,
-        `• ${x.decor}`
+        `• ${decorName(x.decor)}`
     );
 
 });
@@ -2042,11 +1906,13 @@ document.querySelectorAll(
 
 /* INICIAR LOJA */
 
-renderCart();
-
-updateMinimumDate();
-
-toggleDelivery();
+async function initialize() {
+ $('products').textContent='Carregando catálogo...';
+ renderCart(); updateMinimumDate(); toggleDelivery();
+ try {await loadCatalog();ready=true;renderCatalog();renderCart();toggleDelivery();}
+ catch(e){ready=false;$('products').textContent='Não foi possível carregar o catálogo. Atualize a página para tentar novamente.';renderCart();}
+}
+initialize();
 
 </script>
 
