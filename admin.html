@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -436,6 +435,10 @@ dialog::backdrop {
 
 }
 
+ .photo-preview { display:block; width:100%; max-height:240px; object-fit:contain; background:var(--white); margin:12px 0; border:1px solid var(--champagne); }
+.photo-thumb { width:64px; height:64px; object-fit:cover; border-radius:5px; }
+.photo-help { font-size:12px; line-height:1.6; }
+.photo-progress { width:100%; accent-color:var(--bordeaux); margin-top:10px; }
 </style>
 </head>
 
@@ -880,6 +883,79 @@ const configurations = {
 
 };
 
+for (const table of ['products', 'covers', 'decorations']) {
+    configurations[table].columns.unshift(['image_url', 'Foto']);
+}
+
+const IMAGE_BUCKET = 'bliss-images';
+let photoObjectURL = null;
+function releasePhotoPreview() {
+    if (photoObjectURL) URL.revokeObjectURL(photoObjectURL);
+    photoObjectURL = null;
+}
+function safeImageURL(value) {
+    try {
+        const url = new URL(value);
+        return url.protocol === 'https:' ? url.href : '';
+    } catch { return ''; }
+}
+function addPhotoControls(wrapper, input) {
+    const file = el('input');
+    file.type = 'file';
+    file.id = 'photoFile';
+    file.accept = 'image/jpeg,image/png,image/webp';
+    const label = el('label', 'Selecionar fotografia');
+    label.htmlFor = file.id;
+    const preview = el('img', null, 'photo-preview');
+    preview.alt = 'Prévia da fotografia';
+    const remove = el('button', 'Remover fotografia', 'secondary');
+    remove.type = 'button';
+    const progress = el('progress', null, 'photo-progress');
+    progress.id = 'photoProgress';
+    progress.hidden = true;
+    function refresh() {
+        releasePhotoPreview();
+        const selected = file.files[0];
+        if (selected) photoObjectURL = URL.createObjectURL(selected);
+        const src = photoObjectURL || safeImageURL(input.value);
+        preview.hidden = !src;
+        if (src) preview.src = src; else preview.removeAttribute('src');
+    }
+    preview.onerror = () => { preview.hidden = true; };
+    file.addEventListener('change', () => {
+        const selected = file.files[0];
+        if (selected && (!['image/jpeg','image/png','image/webp'].includes(selected.type) || selected.size > 20 * 1024 * 1024)) {
+            file.value = '';
+            message('editMessage', 'Escolha JPG, PNG ou WEBP de até 20 MB para compressão.', 'error');
+        } else message('editMessage', '');
+        refresh();
+    });
+    input.addEventListener('input', () => { file.value = ''; refresh(); });
+    remove.addEventListener('click', () => { file.value = ''; input.value = ''; refresh(); });
+    wrapper.append(label, file, el('p', 'JPG, PNG ou WEBP. A imagem será otimizada antes do envio. A URL existente também pode ser editada.', 'photo-help'), preview, remove, progress);
+    refresh();
+}
+async function optimizePhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        if (!img.naturalWidth || !img.naturalHeight) throw new Error('Imagem inválida.');
+        const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .85));
+        if (!blob || blob.size > 5242880) throw new Error('Não foi possível otimizar a imagem para até 5 MB.');
+        const extensions = {'image/webp':'webp','image/png':'png','image/jpeg':'jpg'};
+        if (!extensions[blob.type]) throw new Error('Formato de imagem não suportado.');
+        return {blob, extension: extensions[blob.type]};
+    } finally { URL.revokeObjectURL(url); }
+}
+$('editDialog').addEventListener('close', releasePhotoPreview);
+
 /* ===================================
    AUTENTICAÇÃO
 =================================== */
@@ -1183,7 +1259,7 @@ function renderDashboard() {
             'Gerencie seu catálogo, preços, coberturas, decorações e entregas em um só lugar.'
         ),
         el('div',
-            'O catálogo já está conectado ao banco de dados. A loja pública será integrada na próxima etapa.',
+            'O catálogo está integrado à loja pública. Gerencie também as fotografias pelo painel.',
             'notice'
         )
     );
@@ -1197,6 +1273,16 @@ function renderDashboard() {
 =================================== */
 
 function renderValue(field, value) {
+    if (field === 'image_url') {
+        const src = safeImageURL(value);
+        if (!src) return el('span', 'Sem foto');
+        const img = el('img', null, 'photo-thumb');
+        img.src = src;
+        img.alt = 'Foto do catálogo';
+        img.loading = 'lazy';
+        img.onerror = () => img.replaceWith(el('span', 'Foto indisponível'));
+        return img;
+    }
 
     if (field === 'active') {
 
@@ -1467,6 +1553,7 @@ function openEditor(tableName, row = null) {
         }
 
         wrapper.append(caption, input);
+        if (field === 'image_url') addPhotoControls(wrapper, input);
 
         $('editFields').append(wrapper);
 
@@ -1498,7 +1585,7 @@ $('editForm').addEventListener('submit', async event => {
 
     event.preventDefault();
 
-    if (!editing || !adminProfile) return;
+    if (!editing || !adminProfile || $('saveButton').disabled) return;
 
     const { table, row } = editing;
 
@@ -1579,9 +1666,24 @@ $('editForm').addEventListener('submit', async event => {
     $('saveButton').disabled = true;
 
     message('editMessage', 'Salvando...');
-
+    const controls = Array.from($('editFields').querySelectorAll('input, select, textarea, button')).filter(x => !x.disabled);
+    controls.forEach(x => x.disabled = true);
+    const progress = $('photoProgress');
+    const selected = $('photoFile')?.files[0];
     try {
-
+        if (selected) {
+            progress.hidden = false;
+            message('editMessage', 'Otimizando fotografia...');
+            const {blob, extension} = await optimizePhoto(selected);
+            const path = `${table}/${crypto.randomUUID()}.${extension}`;
+            message('editMessage', 'Enviando fotografia...');
+            const bucket = db.storage.from(IMAGE_BUCKET);
+            const {error: uploadError} = await bucket.upload(path, blob, {contentType:blob.type, upsert:false});
+            if (uploadError) throw uploadError;
+            payload.image_url = bucket.getPublicUrl(path).data.publicUrl;
+            message('editMessage', 'Fotografia enviada. Salvando cadastro...');
+        }
+        if (!adminProfile || !editing) throw new Error('Sessão encerrada. Entre novamente.');
         let query;
 
         if (row) {
@@ -1628,6 +1730,8 @@ $('editForm').addEventListener('submit', async event => {
     } finally {
 
         $('saveButton').disabled = false;
+        controls.forEach(x => x.disabled = false);
+        if (progress) progress.hidden = true;
 
     }
 
