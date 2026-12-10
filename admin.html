@@ -439,6 +439,7 @@ dialog::backdrop {
 .photo-thumb { width:64px; height:64px; object-fit:cover; border-radius:5px; }
 .photo-help { font-size:12px; line-height:1.6; }
 .photo-progress { width:100%; accent-color:var(--bordeaux); margin-top:10px; }
+.production-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.production-day{border:1px solid #d9c8b0;border-radius:5px;min-height:55px;color:var(--chocolate);padding:4px}.production-day small{display:block;font-size:10px}.production-day.available{background:#e7efe5}.production-day.special{background:#f4e3c6}.production-day.closed{background:#e8e1df}.production-days{display:flex;flex-wrap:wrap;gap:12px}.production-days input{margin-right:5px}
 </style>
 </head>
 
@@ -525,8 +526,8 @@ dialog::backdrop {
                 Encomendas · Em breve
             </button>
 
-            <button disabled>
-                Calendário · Em breve
+            <button data-page="calendar">
+                Calendário de produção
             </button>
 
             <div class="menu-title">CATÁLOGO</div>
@@ -772,6 +773,7 @@ const configurations = {
             ['name', 'Tamanho'],
             ['dimensions', 'Dimensões'],
             ['price', 'Preço'],
+            ['production_points', 'Pontos'],
             ['active', 'Status']
         ],
 
@@ -781,6 +783,7 @@ const configurations = {
             ['dimensions', 'Dimensões', 'text'],
             ['servings', 'Quantidade de porções', 'text'],
             ['price', 'Preço (R$)', 'money'],
+            ['production_points', 'Pontos de produção', 'integer', true],
             ['sort_order', 'Ordem de exibição', 'integer'],
             ['active', 'Tamanho ativo', 'boolean']
         ]
@@ -1156,7 +1159,7 @@ async function navigate(page) {
     $('pageTitle').textContent =
         page === 'dashboard'
         ? 'Visão geral'
-        : configurations[page].title;
+        : page === 'calendar' ? 'Calendário de produção' : configurations[page].title;
 
     message('pageMessage', '');
 
@@ -1166,6 +1169,7 @@ async function navigate(page) {
 
     try {
 
+        if (page === 'calendar') { await renderProduction(version); return; }
         await loadCatalog();
 
         if (version !== pageVersion || !adminProfile) {
@@ -1537,6 +1541,7 @@ function openEditor(tableName, row = null) {
 
             input.value = row?.[field] ??
                 (field === 'city' ? 'Taubaté' :
+                 field === 'production_points' ? 1 :
                  type === 'integer' ? 0 :
                  field === 'additional_price' ? 0 : '');
 
@@ -1894,6 +1899,38 @@ async function initialize() {
 
     }
 
+}
+
+let calendarMonth = null;
+const weekdays = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function calendarDate(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+function calendarInput(form,label,type,value,min){
+ const l=el('label',label), i=el('input'); i.type=type; i.value=value??''; if(min!==undefined){i.min=min;i.step='1';} l.append(i);form.append(l);return i;
+}
+function calendarButton(label,fn,cls='secondary'){const b=el('button',label,cls);b.type='button';b.onclick=fn;return b;}
+async function renderProduction(version){
+ const now=new Date(); if(!calendarMonth){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'numeric'}).formatToParts(now);calendarMonth=new Date(Number(p.find(x=>x.type==='year').value),Number(p.find(x=>x.type==='month').value)-1,1);}
+ const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth(),last=new Date(y,m+1,0).getDate();
+ const [s,c]=await Promise.all([db.from('production_settings').select('*').eq('id',1).single(),db.from('production_calendar').select('*').gte('date',calendarDate(y,m,1)).lte('date',calendarDate(y,m,last))]);
+ if(s.error)throw s.error;if(c.error)throw c.error;if(version!==pageVersion||!adminProfile)return;
+ const settings=s.data, entries=new Map(c.data.map(x=>[x.date,x]));
+ const panel=el('div',null,'panel'),bar=el('div',null,'toolbar');
+ const shift=n=>{calendarMonth=new Date(y,m+n,1);navigate('calendar');};
+ bar.append(calendarButton('‹ Anterior',()=>shift(-1)),el('h2',calendarMonth.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})),calendarButton('Próximo ›',()=>shift(1)));panel.append(bar);
+ const grid=el('div',null,'production-grid');weekdays.forEach(d=>grid.append(el('strong',d)));for(let i=0;i<new Date(y,m,1).getDay();i++)grid.append(el('span'));
+ for(let d=1;d<=last;d++){const date=calendarDate(y,m,d),entry=entries.get(date),closed=entry?.blocked||!settings.working_days.includes(new Date(y,m,d).getDay());const b=calendarButton(String(d),()=>editProductionDay(date,entry,settings),`production-day ${closed?'closed':entry?'special':'available'}`);b.append(el('small',closed?'Fechado':entry?'Especial':'Aberto'));grid.append(b);}
+ panel.append(grid,el('p','Verde: dia de funcionamento · Bege: configuração especial · Cinza: fechado.'),el('div','A capacidade utilizada ainda não é calculada: o módulo de encomendas será integrado depois.','notice'));
+ const prefs=el('div',null,'panel');prefs.append(el('h2','Configurações gerais'));const form=el('form');
+ const cap=calendarInput(form,'Capacidade diária em pontos (vazio = a definir)','number',settings.daily_capacity,1),notice=calendarInput(form,'Antecedência mínima em horas','number',settings.minimum_notice_hours,0),start=calendarInput(form,'Abertura','time',settings.opening_time.slice(0,5)),end=calendarInput(form,'Fechamento','time',settings.closing_time.slice(0,5));notice.required=start.required=end.required=true;
+ const days=el('div',null,'production-days');const checks=weekdays.map((d,i)=>{const l=el('label',d),b=el('input');b.type='checkbox';b.checked=settings.working_days.includes(i);l.prepend(b);days.append(l);return b;});form.append(el('p','Dias de funcionamento'),days);const save=el('button','Salvar configurações','primary');save.type='submit';const status=el('p');form.append(save,status);prefs.append(form);
+ form.onsubmit=async e=>{e.preventDefault();if(end.value<=start.value){status.textContent='O fechamento deve ser posterior à abertura.';return;}save.disabled=true;try{const {data,error}=await db.from('production_settings').update({daily_capacity:cap.value?Number(cap.value):null,minimum_notice_hours:Number(notice.value),opening_time:start.value,closing_time:end.value,working_days:checks.flatMap((b,i)=>b.checked?[i]:[])}).eq('id',1).select();if(error)throw error;if(data.length!==1)throw Error('Salvamento não confirmado.');await navigate('calendar');message('pageMessage','Configurações salvas!','success');}catch(e){status.textContent=e.message;}finally{save.disabled=false;}};
+ $('pageContent').replaceChildren(panel,prefs);
+}
+function editProductionDay(date,entry,settings){
+ const dialog=el('dialog'),form=el('form');dialog.append(el('h2','Disponibilidade: '+date.split('-').reverse().join('/')),form);const l=el('label','Bloquear data'),blocked=el('input');blocked.type='checkbox';blocked.checked=!!entry?.blocked;l.prepend(blocked);form.append(l);
+ const cap=calendarInput(form,'Capacidade especial (vazio = padrão)','number',entry?.capacity_override,1),start=calendarInput(form,'Abertura especial (opcional)','time',entry?.opening_time?.slice(0,5)),end=calendarInput(form,'Fechamento especial (opcional)','time',entry?.closing_time?.slice(0,5));const status=el('p'),save=el('button','Salvar data','primary');save.type='submit';const cancel=calendarButton('Cancelar',()=>dialog.close()),reset=calendarButton('Restaurar padrão',()=>persist(true));form.append(status,save,cancel,reset);reset.disabled=!entry;
+ async function persist(remove){if(!remove&&(end.value||settings.closing_time.slice(0,5))<=(start.value||settings.opening_time.slice(0,5))){status.textContent='Horário final inválido.';return;}save.disabled=cancel.disabled=reset.disabled=true;try{const q=remove?db.from('production_calendar').delete().eq('date',date):db.from('production_calendar').upsert({date,blocked:blocked.checked,capacity_override:cap.value?Number(cap.value):null,opening_time:start.value||null,closing_time:end.value||null});const {data,error}=await q.select();if(error)throw error;if(data.length!==1)throw Error('Alteração não confirmada.');dialog.close();await navigate('calendar');message('pageMessage','Calendário atualizado!','success');}catch(e){status.textContent=e.message;}finally{save.disabled=cancel.disabled=false;reset.disabled=!entry;}}
+ form.onsubmit=e=>{e.preventDefault();persist(false);};dialog.addEventListener('cancel',e=>{if(save.disabled)e.preventDefault();});dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
 }
 
 initialize();
