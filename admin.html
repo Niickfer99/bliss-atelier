@@ -440,6 +440,7 @@ dialog::backdrop {
 .photo-help { font-size:12px; line-height:1.6; }
 .photo-progress { width:100%; accent-color:var(--bordeaux); margin-top:10px; }
 .production-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.production-day{border:1px solid #d9c8b0;border-radius:5px;min-height:55px;color:var(--chocolate);padding:4px}.production-day small{display:block;font-size:10px}.production-day.available{background:#e7efe5}.production-day.special{background:#f4e3c6}.production-day.closed{background:#e8e1df}.production-days{display:flex;flex-wrap:wrap;gap:12px}.production-days input{margin-right:5px}
+.order-card{border:1px solid #e8d5b5;border-radius:10px;padding:14px;margin:10px 0}.order-card p{margin:6px 0}.order-dialog{width:min(760px,94vw);max-height:90vh;overflow:auto}.order-actions{display:grid;gap:8px}.order-actions label{display:block;margin:8px 0}.order-actions input[type=checkbox]{width:auto;margin-right:8px}.order-actions button{margin-top:8px}
 </style>
 </head>
 
@@ -522,8 +523,8 @@ dialog::backdrop {
                 Visão geral
             </button>
 
-            <button disabled>
-                Encomendas · Em breve
+            <button data-page="orders">
+                Encomendas
             </button>
 
             <button data-page="calendar">
@@ -558,8 +559,8 @@ dialog::backdrop {
                 Bairros e entregas
             </button>
 
-            <button disabled>
-                Financeiro · Em breve
+            <button data-page="finance">
+                Financeiro
             </button>
 
             <div class="menu-title">CONTA</div>
@@ -1159,7 +1160,7 @@ async function navigate(page) {
     $('pageTitle').textContent =
         page === 'dashboard'
         ? 'Visão geral'
-        : page === 'calendar' ? 'Calendário de produção' : configurations[page].title;
+        : page === 'calendar' ? 'Calendário de produção' : page === 'orders' ? 'Encomendas' : page === 'finance' ? 'Financeiro' : configurations[page].title;
 
     message('pageMessage', '');
 
@@ -1170,6 +1171,7 @@ async function navigate(page) {
     try {
 
         if (page === 'calendar') { await renderProduction(version); return; }
+        if (page === 'orders' || page === 'finance') { await renderOrders(version,page); return; }
         await loadCatalog();
 
         if (version !== pageVersion || !adminProfile) {
@@ -1931,6 +1933,50 @@ function editProductionDay(date,entry,settings){
  const cap=calendarInput(form,'Capacidade especial (vazio = padrão)','number',entry?.capacity_override,1),start=calendarInput(form,'Abertura especial (opcional)','time',entry?.opening_time?.slice(0,5)),end=calendarInput(form,'Fechamento especial (opcional)','time',entry?.closing_time?.slice(0,5));const status=el('p'),save=el('button','Salvar data','primary');save.type='submit';const cancel=calendarButton('Cancelar',()=>dialog.close()),reset=calendarButton('Restaurar padrão',()=>persist(true));form.append(status,save,cancel,reset);reset.disabled=!entry;
  async function persist(remove){if(!remove&&(end.value||settings.closing_time.slice(0,5))<=(start.value||settings.opening_time.slice(0,5))){status.textContent='Horário final inválido.';return;}save.disabled=cancel.disabled=reset.disabled=true;try{const q=remove?db.from('production_calendar').delete().eq('date',date):db.from('production_calendar').upsert({date,blocked:blocked.checked,capacity_override:cap.value?Number(cap.value):null,opening_time:start.value||null,closing_time:end.value||null});const {data,error}=await q.select();if(error)throw error;if(data.length!==1)throw Error('Alteração não confirmada.');dialog.close();await navigate('calendar');message('pageMessage','Calendário atualizado!','success');}catch(e){status.textContent=e.message;}finally{save.disabled=cancel.disabled=false;reset.disabled=!entry;}}
  form.onsubmit=e=>{e.preventDefault();persist(false);};dialog.addEventListener('cancel',e=>{if(save.disabled)e.preventDefault();});dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
+}
+
+const orderLabels={requested:'Solicitação recebida',awaiting_payment:'Aguardando sinal',confirmed:'Confirmada',in_production:'Em produção',ready:'Pronta',completed:'Finalizada',cancelled:'Cancelada',rejected:'Recusada'};
+const dateBR=d=>d?d.split('-').reverse().join('/'):'—';
+const orderMoney=n=>n==null?'Sob consulta':money(n);
+async function orderQuery(q){const {data,error}=await q;if(error)throw error;return data;}
+async function renderOrders(version,page){
+ const root=el('div'), panel=el('div',null,'panel'), filters=el('div',null,'toolbar'), list=el('div');
+ const search=el('input');search.placeholder='Cliente, telefone ou número';search.setAttribute('aria-label','Pesquisar encomendas');
+ const status=el('select');status.append(new Option('Todos os status',''));Object.entries(orderLabels).forEach(([k,v])=>status.append(new Option(v,k)));
+ const date=el('input');date.type='date';date.setAttribute('aria-label','Data agendada');
+ const rows=[];let offset=0;const more=calendarButton('Carregar mais',()=>load());
+ filters.append(search,status,date,calendarButton('Atualizar',()=>navigate(page)));panel.append(filters,list,more);root.append(panel);
+ function draw(){list.replaceChildren();const term=search.value.trim().toLowerCase();const visible=rows.filter(o=>(!status.value||o.status===status.value)&&(!date.value||o.scheduled_date===date.value)&&(!term||[o.customer_name,o.customer_phone,String(o.order_number),'BLISS-'+String(o.order_number).padStart(4,'0')].some(x=>String(x).toLowerCase().includes(term))));
+ if(!visible.length)list.append(el('p','Nenhuma encomenda encontrada nos registros carregados.'));
+ for(const o of visible){const card=el('div',null,'order-card');card.append(el('strong',`BLISS-${String(o.order_number).padStart(4,'0')} · ${o.customer_name}`),el('p',`${orderLabels[o.status]} · ${dateBR(o.scheduled_date)} às ${o.scheduled_time.slice(0,5)} · ${o.delivery_method==='pickup'?'Retirada':'Entrega'}`),el('p',`Total: ${orderMoney(o.total)} · ${o.production_points} pontos · Devolução pendente: ${money(o.refund_due)}`),calendarButton('Ver detalhes',()=>openOrder(o.id,page),'primary'));list.append(card);}}
+ async function load(){more.disabled=true;try{let q=db.from('orders').select('*').order('order_number',{ascending:false}).range(offset,offset+99);const data=await orderQuery(q);if(version!==pageVersion||!adminProfile)return;rows.push(...data);offset+=data.length;draw();more.hidden=data.length<100;}catch(e){message('pageMessage',e.message,'error');}finally{more.disabled=false;}}
+ search.oninput=status.onchange=date.onchange=draw;
+ if(page==='finance')panel.prepend(el('p','Consulte os pagamentos e devoluções nos detalhes de cada encomenda. Os filtros abrangem os registros carregados.','notice'));
+ $('pageContent').replaceChildren(root);await load();
+}
+async function openOrder(id,page){
+ const version=pageVersion;let dialog;try{
+ const [o,items,payments,history,balance]=await Promise.all([orderQuery(db.from('orders').select('*').eq('id',id).single()),orderQuery(db.from('order_items').select('*').eq('order_id',id)),orderQuery(db.from('order_payments').select('*').eq('order_id',id).order('created_at')),orderQuery(db.from('order_history').select('*').eq('order_id',id).order('created_at')),orderQuery(db.rpc('get_order_balance',{p_order_id:id}))]);
+ if(version!==pageVersion||!adminProfile)return;
+ dialog=el('dialog');dialog.className='order-dialog';const body=el('div');const heading=el('div',null,'toolbar');heading.append(el('h2',`BLISS-${String(o.order_number).padStart(4,'0')}`),calendarButton('Fechar',()=>dialog.close()));dialog.append(heading,body);
+ const line=(label,value)=>{const p=el('p');p.append(el('strong',label+': '),document.createTextNode(String(value??'—')));body.append(p);};
+ line('Status',orderLabels[o.status]);line('Cliente',o.customer_name);line('Telefone',o.customer_phone);line('Agendamento',dateBR(o.scheduled_date)+' às '+o.scheduled_time.slice(0,5));line('Modalidade',o.delivery_method==='pickup'?'Retirada':'Entrega');if(o.delivery_method==='delivery')line('Endereço',[o.street,o.address_number,o.neighborhood,o.complement,o.reference].filter(Boolean).join(', '));line('Observações',o.customer_notes);line('Reagendamentos',o.reschedule_count+' de 1');line('Data original',dateBR(o.original_scheduled_date));
+ body.append(el('h3','Produtos'));items.forEach(i=>line(`${i.quantity} × ${i.size_name}`,`${i.product_name} · ${i.cover_name} · ${i.decoration_name} · ${money(i.total_price)}`));
+ body.append(el('h3','Financeiro'));line('Subtotal',money(o.subtotal));line('Entrega',orderMoney(o.delivery_fee));line('Total',orderMoney(o.total));line('Recebido',money(balance.received));line('Devolvido',money(balance.refunded));line('Saldo',o.status==='cancelled'?'Não se aplica':orderMoney(balance.remaining));line('Retido',money(o.retained_amount));line('Devolução pendente',money(o.refund_due));payments.forEach(p=>line(p.payment_type==='refund'?'Devolução':'Pagamento',`${money(p.amount)} · ${p.payment_method==='pix'?'Pix':'Dinheiro'} · ${new Date(p.paid_at).toLocaleString('pt-BR')}`));
+ const actions=el('div',null,'order-actions');body.append(el('h3','Gerenciar'),actions);const feedback=el('p');feedback.setAttribute('role','status');body.append(feedback);let busy=false;
+ async function run(fn,args){if(busy)return;busy=true;actions.querySelectorAll('button').forEach(b=>b.disabled=true);try{await orderQuery(db.rpc(fn,{p_order_id:id,...args}));dialog.close();await navigate(page);await openOrder(id,page);}catch(e){feedback.textContent=e.message||String(e);}finally{busy=false;actions.querySelectorAll('button').forEach(b=>b.disabled=false);}}
+ function action(label,fields,fn,args,verify){const form=el('form',null,'order-card');form.append(el('strong',label));const values={};for(const f of fields){const l=el('label',f[0]);let input;if(Array.isArray(f[2])){input=el('select');f[2].forEach(([k,v])=>input.append(new Option(v,k)));}else{input=el('input');input.type=f[2];input.value=f[3]??'';if(f[2]==='number'){input.min='0';input.step='0.01';}}input.required=true;l.append(input);form.append(l);values[f[1]]=input;}let check;if(verify){const l=el('label',verify);check=el('input');check.type='checkbox';check.required=true;l.prepend(check);form.append(l);}const b=el('button',label,'primary');b.type='submit';form.append(b);form.onsubmit=e=>{e.preventDefault();run(fn,args(Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.value]))));};actions.append(form);}
+ if(o.status==='requested')action('Aprovar',o.delivery_method==='delivery'?[['Taxa de entrega','fee','number',o.delivery_fee]]:[],'approve_order',v=>({p_delivery_fee:o.delivery_method==='pickup'?null:Number(v.fee)}));
+ if(o.status==='awaiting_payment'&&o.total!=null)action('Confirmar sinal',[],'confirm_order_deposit',()=>({p_amount:Math.round(Number(o.total)*50)/100,p_payment_method:'pix',p_notes:null}),`Conferi o Pix de ${money(Math.round(Number(o.total)*50)/100)}.`);
+ const next={confirmed:['in_production','Iniciar produção'],in_production:['ready','Marcar como pronta'],ready:['completed','Finalizar encomenda']}[o.status];if(next)action(next[1],[],'update_order_status',()=>({p_new_status:next[0],p_notes:null}),next[0]==='completed'?'Confirmo a entrega ou retirada.':null);
+ if(next&&Number(balance.remaining)>0)action('Registrar pagamento',[['Valor','amount','number',balance.remaining],['Forma','method',[['pix','Pix'],['cash','Dinheiro']]]],'register_order_payment',v=>({p_amount:Number(v.amount),p_payment_method:v.method,p_notes:null}),'Conferi o recebimento do valor.');
+ if(['requested','awaiting_payment','confirmed'].includes(o.status)&&o.reschedule_count===0)action('Reagendar',[['Nova data','date','date',o.scheduled_date],['Novo horário','time','time',o.scheduled_time.slice(0,5)],['Motivo','reason','text']],'reschedule_order',v=>({p_new_date:v.date,p_new_time:v.time,p_reason:v.reason}));
+ if(!['completed','cancelled','rejected'].includes(o.status))action('Cancelar encomenda',[['Solicitante','who',[['customer','Cliente'],['atelier','Atelier']]],['Motivo','reason','text']],'cancel_order',v=>({p_cancelled_by:v.who,p_reason:v.reason,p_retained_amount:0}),'Confirmo o cancelamento com retenção zero.');
+ if(o.status==='cancelled'&&Number(o.refund_due)>0)action('Registrar devolução',[['Valor','amount','number',o.refund_due]],'register_order_refund',v=>({p_amount:Number(v.amount),p_notes:null}),'Confirmo que o Pix de devolução já foi realizado.');
+ const text=`Olá, ${o.customer_name}! Sua encomenda BLISS-${String(o.order_number).padStart(4,'0')} está com status: ${orderLabels[o.status]}. Data: ${dateBR(o.scheduled_date)} às ${o.scheduled_time.slice(0,5)}. Total: ${orderMoney(o.total)}.${o.status==='awaiting_payment'&&o.total!=null?' Sinal: '+money(Math.round(Number(o.total)*50)/100)+'. A confirmação depende do recebimento e da disponibilidade.':''} Bliss Atelier.`;
+ const wa=calendarButton('Abrir mensagem no WhatsApp',()=>{let phone=String(o.customer_phone).replace(/\D/g,'');if(phone.length===10||phone.length===11)phone='55'+phone;if(phone.length<12||phone.length>15){feedback.textContent='Telefone inválido.';return;}window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');});body.append(wa,el('h3','Histórico'));history.forEach(h=>line(new Date(h.created_at).toLocaleString('pt-BR'),h.description||h.action));
+ dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});heading.querySelector('button').onclick=()=>{if(!busy)dialog.close();};dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
+ }catch(e){if(dialog?.isConnected)dialog.remove();message('pageMessage',e.message||String(e),'error');}
 }
 
 initialize();
