@@ -484,6 +484,10 @@ input[type="checkbox"] {
         scroll-behavior: auto !important;
     }
 }
+
+.availability-message { padding: 12px 14px; margin: 12px 0; border-radius: 8px; font-size: 13px; line-height: 1.6; background: #F7F0E5; color: #38231F; }
+.availability-message.is-error { border: 1px solid #641F35; color: #641F35; background: #FFF5F5; font-weight: 600; }
+#checkoutFeedback:not(:empty) { padding: 12px; border: 1px solid #641F35; border-radius: 8px; color: #641F35; font-size: 13px; line-height: 1.6; }
 </style>
 </head>
 
@@ -742,9 +746,7 @@ input[type="checkbox"] {
 
         </div>
 
-        <p class="note">
-            <span id="availabilityInfo">Selecione uma data para consultar a disponibilidade.</span>
-        </p>
+        <p id="availabilityInfo" class="availability-message" role="status" aria-live="polite">Selecione uma data para consultar a disponibilidade.</p>
 
         <br>
 
@@ -1449,11 +1451,16 @@ function updateMinimumDate() {
     $('orderDate').min = `${p.year}-${p.month}-${p.day}`;
 }
 function cartPoints() { return cart.reduce((n,x)=>n+Number(products.find(p=>p.id===x.id)?.production_points||0)*x.qty,0); }
+function showAvailability(message, error=false) {
+    const el=$('availabilityInfo');
+    el.textContent=message;
+    el.classList.toggle('is-error',error);
+}
 async function refreshAvailability() {
     const date=$('orderDate').value, seq=++availabilitySequence;
     availability=null; availabilityDate='';
     $('orderTime').setCustomValidity(''); $('orderTime').min=''; $('orderTime').max='';
-    $('availabilityInfo').textContent=date?'Consultando disponibilidade…':'Selecione uma data.';
+    showAvailability(date?'Consultando disponibilidade…':'Selecione uma data.');
     if(!date) return false;
     try {
         const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_production_availability`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_date:date}),cache:'no-store'});
@@ -1461,24 +1468,29 @@ async function refreshAvailability() {
         if(seq!==availabilitySequence || date!==$('orderDate').value) return false;
         availability=a; availabilityDate=date; noticeHours=Number(a.minimum_notice_hours); updateMinimumDate();
         $('orderTime').min=String(a.opening_time||'').slice(0,5); $('orderTime').max=String(a.closing_time||'').slice(0,5);
-        $('availabilityInfo').textContent=a.blocked||a.fully_booked?'Data indisponível.':a.available_points!==null&&cartPoints()>a.available_points?'Capacidade insuficiente para sua sacola.':`Horários: ${$('orderTime').min}–${$('orderTime').max}. Antecedência: ${noticeHours}h. Sujeito à confirmação.`;
         return validateDate();
-    } catch(e) { if(seq===availabilitySequence) $('availabilityInfo').textContent='Não foi possível consultar a disponibilidade. Tente novamente.'; return false; }
+    } catch(e) { if(seq===availabilitySequence) showAvailability('Não foi possível consultar a disponibilidade. Selecione a data novamente.',true); return false; }
 }
 function validateDate() {
     const date=$('orderDate').value,time=$('orderTime').value;
-    $('orderTime').setCustomValidity('');
-    if(!date||!time) return false;
     let error='';
-    if(!availability||availabilityDate!==date) error='Consulte a disponibilidade novamente.';
-    else if(availability.blocked||availability.fully_booked) error='Data indisponível.';
-    else if(availability.available_points!==null&&cartPoints()>availability.available_points) error='Capacidade insuficiente.';
-    else if(time<$('orderTime').min||time>$('orderTime').max) error='Horário indisponível.';
-    else if(new Date(`${date}T${time}:00-03:00`).getTime()<Date.now()+noticeHours*3600000) error='Antecedência mínima não respeitada.';
-    return !error;
+    if(!date){showAvailability('Selecione uma data.');return false;}
+    if(!availability||availabilityDate!==date) return false;
+    if(availability.blocked) error='Não realizamos encomendas nesta data. Por gentileza, escolha outra data.';
+    else if(availability.fully_booked) error='Nossa agenda está lotada nesta data. Por gentileza, escolha outra data.';
+    else if(availability.available_points!==null&&cartPoints()>availability.available_points) error='Não temos disponibilidade de produção para a quantidade selecionada nesta data. Escolha outra data ou reduza a quantidade de produtos da sua sacola.';
+    else if(date<$('orderDate').min) error=`As encomendas exigem antecedência mínima de ${noticeHours} horas. Escolha outra data.`;
+    else if(time&&(time<$('orderTime').min||time>$('orderTime').max)) error=`Escolha um horário entre ${$('orderTime').min} e ${$('orderTime').max}.`;
+    else if(time&&new Date(`${date}T${time}:00-03:00`).getTime()<Date.now()+noticeHours*3600000) error=`As encomendas exigem antecedência mínima de ${noticeHours} horas. Escolha outra data ou horário.`;
+    if(error){showAvailability(error,true);return false;}
+    showAvailability(`Horários: ${$('orderTime').min}–${$('orderTime').max}. Antecedência: ${noticeHours}h. Sujeito à confirmação.`);
+    return !!time;
 }
 $('orderDate').addEventListener('change',refreshAvailability);
-$('orderTime').addEventListener('input',()=>{$('orderTime').setCustomValidity('');});
+$('orderTime').addEventListener('input',validateDate);
+$('orderTime').addEventListener('change',validateDate);
+$('orderDate').addEventListener('invalid',()=>{if($('orderDate').validity.rangeUnderflow) showAvailability(`As encomendas exigem antecedência mínima de ${noticeHours} horas. Escolha outra data.`,true);});
+$('orderTime').addEventListener('invalid',validateDate);
 async function mountSecurity(){
     if(widgetId!==null) return;
     for(let i=0;i<50&&!window.turnstile;i++) await new Promise(r=>setTimeout(r,200));
@@ -1698,7 +1710,7 @@ $('checkoutForm').addEventListener('submit',async e=>{
         if(!$('acceptTerms').checked||delivery&&(!order.p_neighborhood||!order.p_street||!order.p_address_number)){feedback('Confira os campos obrigatórios.');return;}
         const hash=await fingerprint(order);
         if(pending&&pending.hash!==hash){feedback('Existe uma solicitação anterior sem resposta confirmada. Consulte o atelier antes de alterar ou reenviar o pedido.');return;}
-        if(!pending && !await refreshAvailability()){feedback('Confira a data e o horário disponíveis.');return;}
+        if(!pending && !await refreshAvailability()){feedback($('availabilityInfo').classList.contains('is-error')?$('availabilityInfo').textContent:'Confira a data e o horário disponíveis.');$('availabilityInfo').scrollIntoView({block:'nearest'});return;}
         if(!securityToken){feedback('A verificação expirou. Tente novamente.');return;}
         if(!pending){pending={hash,token:crypto.randomUUID()};sessionStorage.setItem(pendingKey,JSON.stringify(pending));}
         order.p_request_token=pending.token;
