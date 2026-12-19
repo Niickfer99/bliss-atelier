@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -578,7 +577,7 @@ input[type="checkbox"] {
     </p>
 
     <p>
-        Catálogo em preparação. Modo de teste.
+        Solicitações sujeitas à confirmação do atelier.
     </p>
 </section>
 
@@ -627,7 +626,7 @@ input[type="checkbox"] {
         </label>
 
         <input id="qty" type="number"
-               min="1" max="99" step="1"
+               min="1" max="30" step="1"
                value="1" required>
 
         <p id="estimate" aria-live="polite"></p>
@@ -744,8 +743,7 @@ input[type="checkbox"] {
         </div>
 
         <p class="note">
-            Antecedência mínima de 24 horas.
-            Data e horário sujeitos à confirmação.
+            <span id="availabilityInfo">Selecione uma data para consultar a disponibilidade.</span>
         </p>
 
         <br>
@@ -921,14 +919,15 @@ input[type="checkbox"] {
                 da confirmação de disponibilidade e que
                 o pagamento do sinal será solicitado
                 somente após essa confirmação.
-                Os dados preenchidos serão incluídos
-                na mensagem enviada pelo WhatsApp.
+                Os dados preenchidos serão registrados no sistema da Bliss Atelier para atendimento da encomenda. A verificação de segurança utiliza Cloudflare. O número da encomenda será compartilhado pelo WhatsApp.
             </span>
 
         </label>
 
+        <div id="securityWidget"></div>
+        <p id="checkoutFeedback" role="status" class="note"></p>
         <button class="primary" type="submit">
-            ENVIAR PEDIDO PELO WHATSAPP
+            REGISTRAR ENCOMENDA
         </button>
 
         <button class="secondary"
@@ -941,6 +940,13 @@ input[type="checkbox"] {
 
 </dialog>
 
+<dialog id="successDialog">
+<div class="dialoghead"><h2>Encomenda registrada</h2><button class="close" data-close="successDialog" aria-label="Fechar">×</button></div>
+<p id="successNumber"></p><p id="successSummary"></p>
+<p>Seu pedido ainda depende da confirmação do atelier. Não efetue pagamento antes da confirmação.</p>
+<a id="whatsappLink" class="primary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener noreferrer">CONTINUAR PELO WHATSAPP</a>
+</dialog>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script>
 
 'use strict';
@@ -1051,7 +1057,7 @@ let cart = [];
 
 try {
  const saved=JSON.parse(localStorage.getItem('bliss-cart-v2')||'[]');
- if(Array.isArray(saved)) cart=saved.filter(x=>x && typeof x.id==='string' && typeof x.cover==='string' && typeof x.decor==='string' && Number.isInteger(x.qty) && x.qty>=1 && x.qty<=99);
+ if(Array.isArray(saved)) cart=saved.filter(x=>x && typeof x.id==='string' && typeof x.cover==='string' && typeof x.decor==='string' && Number.isInteger(x.qty) && x.qty>=1 && x.qty<=30);
 } catch(e) {}
 
 let active = null;
@@ -1146,7 +1152,7 @@ function update() {
 
         ? 'Valor a consultar'
 
-        : Number.isInteger(q) && q >= 1 && q <= 99
+        : Number.isInteger(q) && q >= 1 && q <= 30
 
         ? `Subtotal: ${money(p * q)}`
 
@@ -1187,6 +1193,7 @@ $('customForm').addEventListener('submit', e => {
 
     ) return;
 
+    if(cart.length>=30){alert("Limite de 30 itens diferentes na sacola.");return;}
     cart.push({
 
         id: active.id,
@@ -1435,81 +1442,50 @@ function saoPauloParts(date) {
 
 }
 
+let availability = null, availabilityDate = '', availabilitySequence = 0, noticeHours = 24;
+let busy = false, widgetId = null, securityToken = '';
 function updateMinimumDate() {
-
-    const earliest = new Date(
-
-        Date.now() + 24 * 60 * 60 * 1000
-
-    );
-
-    const p = saoPauloParts(earliest);
-
-    const minDate = `${p.year}-${p.month}-${p.day}`;
-
-    $('orderDate').min = minDate;
-
-    $('orderTime').min =
-
-        $('orderDate').value === minDate
-
-            ? `${p.hour}:${p.minute}`
-
-            : '';
-
+    const p = saoPauloParts(new Date(Date.now()+noticeHours*3600000));
+    $('orderDate').min = `${p.year}-${p.month}-${p.day}`;
 }
-
+function cartPoints() { return cart.reduce((n,x)=>n+Number(products.find(p=>p.id===x.id)?.production_points||0)*x.qty,0); }
+async function refreshAvailability() {
+    const date=$('orderDate').value, seq=++availabilitySequence;
+    availability=null; availabilityDate='';
+    $('orderTime').setCustomValidity(''); $('orderTime').min=''; $('orderTime').max='';
+    $('availabilityInfo').textContent=date?'Consultando disponibilidade…':'Selecione uma data.';
+    if(!date) return false;
+    try {
+        const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_production_availability`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_date:date}),cache:'no-store'});
+        if(!r.ok) throw Error(); const a=await r.json();
+        if(seq!==availabilitySequence || date!==$('orderDate').value) return false;
+        availability=a; availabilityDate=date; noticeHours=Number(a.minimum_notice_hours); updateMinimumDate();
+        $('orderTime').min=String(a.opening_time||'').slice(0,5); $('orderTime').max=String(a.closing_time||'').slice(0,5);
+        $('availabilityInfo').textContent=a.blocked||a.fully_booked?'Data indisponível.':a.available_points!==null&&cartPoints()>a.available_points?'Capacidade insuficiente para sua sacola.':`Horários: ${$('orderTime').min}–${$('orderTime').max}. Antecedência: ${noticeHours}h. Sujeito à confirmação.`;
+        return validateDate();
+    } catch(e) { if(seq===availabilitySequence) $('availabilityInfo').textContent='Não foi possível consultar a disponibilidade. Tente novamente.'; return false; }
+}
 function validateDate() {
-
-    updateMinimumDate();
-
-    const date = $('orderDate').value;
-
-    const time = $('orderTime').value;
-
+    const date=$('orderDate').value,time=$('orderTime').value;
     $('orderTime').setCustomValidity('');
-
-    if (!date || !time) return false;
-
-    const selected = new Date(
-
-        `${date}T${time}:00-03:00`
-
-    );
-
-    if (
-
-        !Number.isFinite(selected.getTime()) ||
-
-        selected.getTime() <
-
-            Date.now() + 24 * 60 * 60 * 1000
-
-    ) {
-
-        $('orderTime').setCustomValidity(
-
-            'Escolha uma data e horário com pelo menos 24 horas de antecedência.'
-
-        );
-
-        return false;
-
-    }
-
-    return true;
-
+    if(!date||!time) return false;
+    let error='';
+    if(!availability||availabilityDate!==date) error='Consulte a disponibilidade novamente.';
+    else if(availability.blocked||availability.fully_booked) error='Data indisponível.';
+    else if(availability.available_points!==null&&cartPoints()>availability.available_points) error='Capacidade insuficiente.';
+    else if(time<$('orderTime').min||time>$('orderTime').max) error='Horário indisponível.';
+    else if(new Date(`${date}T${time}:00-03:00`).getTime()<Date.now()+noticeHours*3600000) error='Antecedência mínima não respeitada.';
+    return !error;
 }
-
-$('orderDate').addEventListener('change', () => {
-
-    updateMinimumDate();
-
-    validateDate();
-
-});
-
-$('orderTime').addEventListener('change', validateDate);
+$('orderDate').addEventListener('change',refreshAvailability);
+$('orderTime').addEventListener('input',()=>{$('orderTime').setCustomValidity('');});
+async function mountSecurity(){
+    if(widgetId!==null) return;
+    for(let i=0;i<50&&!window.turnstile;i++) await new Promise(r=>setTimeout(r,200));
+    if(!window.turnstile){$('checkoutFeedback').textContent='Verificação indisponível. Recarregue a página.';return;}
+    if(widgetId!==null) return;
+    widgetId=turnstile.render('#securityWidget',{sitekey:'0x4AAAAAAG3yMnZfW6HsRkSu',action:'bliss_checkout',callback:t=>{securityToken=t;},'expired-callback':()=>{securityToken='';},'error-callback':()=>{securityToken='';}});
+}
 
 /* =========================================
    RESUMO DA ENCOMENDA
@@ -1678,6 +1654,7 @@ $('checkoutButton').addEventListener('click', () => {
     $('bagDialog').close();
 
     $('checkoutDialog').showModal();
+    refreshAvailability(); mountSecurity();
 
 });
 
@@ -1690,201 +1667,61 @@ $('backToBag').addEventListener('click', () => {
 });
 
 /* =========================================
-   ENVIAR PEDIDO PELO WHATSAPP
+   REGISTRAR ENCOMENDA
 ========================================= */
 
-$('checkoutForm').addEventListener('submit', async e => {
-
-    e.preventDefault();
-
-    if (!cart.length) {
-
-        alert('Sua sacola está vazia.');
-
-        return;
-
-    }
-
-    if (!validateDate()) {
-
-        $('checkoutForm').reportValidity();
-
-        return;
-
-    }
-
-    if (!$('checkoutForm').reportValidity()) {
-
-        return;
-
-    }
-
-    const phone = $('customerPhone').value
-
-        .replace(/\D/g, '');
-
-    if (![10, 11, 12, 13].includes(phone.length)) {
-
-        alert('Informe um telefone válido com DDD.');
-
-        return;
-
-    }
-
-    if (!$('customerName').value.trim()) {
-
-        alert('Informe seu nome.');
-
-        return;
-
-    }
-
-   const whatsapp = String(WHATSAPP_NUMBER)
-    .replace(/\D/g, '');
-
-    if (!/^55\d{10,11}$/.test(whatsapp)) {
-
-        alert(
-
-            'O WhatsApp comercial ainda não foi configurado.'
-
-        );
-
-        return;
-
-    }
-
-    const previous = JSON.stringify(checkoutTotals());
-    const previousItems = JSON.stringify(cart.map(x=>[price(x.id,x.decor,x.cover),coverName(x.cover),decorName(x.decor),products.find(p=>p.id===x.id)?.name]));
-    const submit = $('checkoutForm').querySelector('[type=submit]');
-    if(submit.disabled) return;
-    submit.disabled=true;
-    try { await loadCatalog(); ready=true; renderCatalog(); renderCart(); updateCheckout(); }
-    catch(e) {ready=false;renderCart();alert('Não foi possível atualizar o catálogo. Recarregue a página e tente novamente.');return;}
-    finally {submit.disabled=false;}
-    if(productTotals().unknown){alert('Um item não está mais disponível. Volte à sacola e remova-o.');return;}
-    if(previous!==JSON.stringify(checkoutTotals()) || previousItems!==JSON.stringify(cart.map(x=>[price(x.id,x.decor,x.cover),coverName(x.cover),decorName(x.decor),products.find(p=>p.id===x.id)?.name]))){alert('O catálogo ou os valores mudaram. Confira o resumo antes de enviar novamente.');return;}
-    if(!$('checkoutDialog').open || !validateDate() || !$('checkoutForm').reportValidity()) return;
-    const t = checkoutTotals();
-
-    const date = $('orderDate').value
-
-        .split('-')
-
-        .reverse()
-
-        .join('/');
-
-    
-const lines = [];
-
-if (TEST_MODE) {
-    lines.push('*PEDIDO DE TESTE — NÃO PRODUZIR*', '');
+const feedback = text => $('checkoutFeedback').textContent=text;
+const pendingKey='bliss-pending-request-v1';
+let pending=null;
+try {pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null');} catch(e) {}
+async function fingerprint(value){
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)));
+    return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
-
-lines.push(
-    '*BLISS ATELIER | Nova encomenda* 🤍',
-    '',
-    `*Cliente:* ${$('customerName').value.trim()}`,
-    '',
-    '*Pedido*'
-);
-
-cart.forEach((x, i) => {
-
-    const p = products.find(p => p.id === x.id);
-
-    const cover = coverName(x.cover).replace(
-        'Ganache de chocolate',
-        'Ganache'
-    );
-
-    if (i > 0) lines.push('');
-
-    lines.push(
-        `*${x.qty}× ${p?.name || 'Tamanho indisponível'}*`,
-        `• ${cover}`,
-        `• ${decorName(x.decor)}`
-    );
-
+$('checkoutForm').addEventListener('submit',async e=>{
+    e.preventDefault(); if(busy) return;
+    if(!cart.length||cart.length>30||cart.some(x=>x.qty>30)){feedback('Revise a sacola: máximo de 30 linhas e 30 unidades por linha.');return;}
+    if(!securityToken){feedback('Conclua a verificação de segurança.');return;}
+    let phone=$('customerPhone').value.replace(/\D/g,''); if(phone.length===10||phone.length===11) phone='55'+phone;
+    if(!/^55\d{10,11}$/.test(phone)||$('customerName').value.trim().length<2){feedback('Confira seu nome e telefone.');return;}
+    busy=true; const form=$('checkoutForm'), controls=[...form.querySelectorAll('input,select,textarea,button'),...$('checkoutDialog').querySelectorAll('[data-close]')];
+    const states=controls.map(x=>x.disabled); controls.forEach(x=>x.disabled=true);
+    feedback('Verificando sua encomenda…');
+    let sent=false; const wasPending=!!pending;
+    try {
+        const snapshot=()=>JSON.stringify([checkoutTotals(),cart.map(x=>[price(x.id,x.decor,x.cover),coverName(x.cover),decorName(x.decor),products.find(p=>p.id===x.id)?.name])]);
+        const before=snapshot(); await loadCatalog(); ready=true;renderCatalog();renderCart();updateCheckout();
+        if(productTotals().unknown||before!==snapshot()){feedback('O catálogo mudou. Confira o resumo e tente novamente.');return;}
+        const delivery=deliveryMethod()==='delivery', val=id=>$(id).value.trim();
+        const neighborhood=Object.keys(deliveryFees).find(x=>normalize(x)===normalize(val('neighborhood')))||val('neighborhood');
+        const order={p_customer_name:val('customerName'),p_customer_phone:phone,p_date:val('orderDate'),p_time:val('orderTime'),p_delivery_method:delivery?'delivery':'pickup',p_neighborhood:delivery?neighborhood:null,p_street:delivery?val('street'):null,p_address_number:delivery?val('addressNumber'):null,p_complement:delivery?val('complement'):null,p_reference:delivery?val('reference'):null,p_notes:val('observations'),p_items:cart.map(x=>({size_id:x.id,cover_id:x.cover,decoration_id:x.decor,quantity:x.qty})),p_terms_version:'checkout-v1'};
+        if(!$('acceptTerms').checked||delivery&&(!order.p_neighborhood||!order.p_street||!order.p_address_number)){feedback('Confira os campos obrigatórios.');return;}
+        const hash=await fingerprint(order);
+        if(pending&&pending.hash!==hash){feedback('Existe uma solicitação anterior sem resposta confirmada. Consulte o atelier antes de alterar ou reenviar o pedido.');return;}
+        if(!pending && !await refreshAvailability()){feedback('Confira a data e o horário disponíveis.');return;}
+        if(!securityToken){feedback('A verificação expirou. Tente novamente.');return;}
+        if(!pending){pending={hash,token:crypto.randomUUID()};sessionStorage.setItem(pendingKey,JSON.stringify(pending));}
+        order.p_request_token=pending.token;
+        sent=true;
+        const r=await fetch(`${SUPABASE_URL}/functions/v1/create-bliss-order`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({turnstile_token:securityToken,order}),signal:AbortSignal.timeout(25000)});
+        const result=await r.json();
+        if(!r.ok||result.success!==true){
+            if(!wasPending && [400,403,413,429].includes(r.status)){pending=null;sessionStorage.removeItem(pendingKey);}
+            feedback(result.error||'Não foi possível confirmar o registro. Tente novamente sem alterar os dados.');return;
+        }
+        if(!result.order_number) throw Error('Resposta incompleta');
+        const number='BLISS-'+String(result.order_number).padStart(4,'0');
+        const fmt=v=>v==null?'A consultar':money(Number(v));
+        $('successNumber').textContent=number;
+        $('successSummary').textContent=`Produtos: ${fmt(result.subtotal)} · Entrega: ${fmt(result.delivery_fee)} · Total: ${fmt(result.total)}`;
+        const message=`Olá! Registrei a encomenda ${number} pelo site da Bliss Atelier. Aguardo a confirmação. Obrigado(a)!`;
+        $('whatsappLink').href=`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+        pending=null;sessionStorage.removeItem(pendingKey);cart=[];save();form.reset();toggleDelivery();
+        $('checkoutDialog').close();$('successDialog').showModal();feedback('');
+    } catch(err){feedback(sent?'Não foi possível confirmar o registro. Tente novamente com os mesmos dados.':'Não foi possível preparar a encomenda. Tente novamente.');}
+    finally {busy=false;controls.forEach((x,i)=>x.disabled=states[i]);securityToken='';if(widgetId!==null)turnstile.reset(widgetId);}
 });
-
-lines.push(
-    '',
-    `*Agendamento:* ${date} às ${$('orderTime').value}`
-);
-
-if (deliveryMethod() === 'delivery') {
-
-    lines.push(
-        '',
-        `*Entrega:* ${$('neighborhood').value.trim()}`,
-        `${$('street').value.trim()}, ${$('addressNumber').value.trim()}`
-    );
-
-    if ($('complement').value.trim()) {
-        lines.push(
-            `Complemento: ${$('complement').value.trim()}`
-        );
-    }
-
-    if ($('reference').value.trim()) {
-        lines.push(
-            `Referência: ${$('reference').value.trim()}`
-        );
-    }
-
-} else {
-
-    lines.push('', '*Recebimento:* Retirada');
-
-}
-
-lines.push(
-    '',
-    `*Produtos:* ${t.subtotal.unknown
-        ? 'A consultar'
-        : displayCents(t.subtotal.cents)}`
-);
-
-if (deliveryMethod() === 'delivery') {
-
-    lines.push(
-        `*Taxa de entrega:* ${displayCents(t.delivery)}`
-    );
-
-}
-
-lines.push(
-    `*Total: ${displayCents(t.total)}*`,
-    `• Sinal: ${displayCents(t.deposit)}`,
-    `• Restante: ${displayCents(t.remaining)}`
-);
-
-if ($('observations').value.trim()) {
-
-    lines.push(
-        '',
-        `*Obs.:* ${$('observations').value.trim()}`
-    );
-
-}
-
-lines.push(
-    '',
-    'Aguardo a confirmação da encomenda!'
-);
-
-const message = lines.join('\n');
-
-
-    const url =
-
-        `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
-
-    window.location.href = url;
-
-});
+$('checkoutDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
 
 /* =========================================
    FECHAR JANELAS
