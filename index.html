@@ -488,6 +488,7 @@ input[type="checkbox"] {
 .availability-message { padding: 12px 14px; margin: 12px 0; border-radius: 8px; font-size: 13px; line-height: 1.6; background: #F7F0E5; color: #38231F; }
 .availability-message.is-error { border: 1px solid #641F35; color: #641F35; background: #FFF5F5; font-weight: 600; }
 #checkoutFeedback:not(:empty) { padding: 12px; border: 1px solid #641F35; border-radius: 8px; color: #641F35; font-size: 13px; line-height: 1.6; }
+.policy-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 20px;margin:18px 0}.policy-link{font:inherit;color:inherit;background:none;border:0;padding:5px;text-decoration:underline;cursor:pointer}.checkout-policies{color:var(--bordeaux);font-size:12px;justify-content:flex-start}.policy-content{line-height:1.7}.policy-content p{margin:12px 0}
 </style>
 </head>
 
@@ -591,6 +592,7 @@ input[type="checkbox"] {
     <h2>BLISS ATELIER</h2>
     <p>Made with grace, shared with love.</p>
     <p>Taubaté • São Paulo • Brasil</p>
+    <nav class="policy-links" aria-label="Políticas da loja"><button type="button" class="policy-link" data-policy="encomendas">Política de Encomendas</button><button type="button" class="policy-link" data-policy="cancelamentos">Cancelamentos e Reagendamentos</button><button type="button" class="policy-link" data-policy="privacidade">Política de Privacidade</button><button type="button" class="policy-link" data-policy="conservacao">Conservação e Alérgenos</button></nav>
     <p>© 2026 Bliss Atelier</p>
 </footer>
 
@@ -910,6 +912,7 @@ input[type="checkbox"] {
 
         </div>
 
+        <nav class="policy-links checkout-policies" aria-label="Leia as políticas antes de aceitar"><button type="button" class="policy-link" data-policy="encomendas">Política de Encomendas</button><button type="button" class="policy-link" data-policy="cancelamentos">Cancelamentos e Reagendamentos</button><button type="button" class="policy-link" data-policy="privacidade">Política de Privacidade</button><button type="button" class="policy-link" data-policy="conservacao">Conservação e Alérgenos</button></nav>
         <label class="terms">
 
             <input type="checkbox"
@@ -917,7 +920,7 @@ input[type="checkbox"] {
                    required>
 
             <span>
-                Estou ciente de que a encomenda depende
+                Li e aceito as políticas de encomendas e cancelamentos e estou ciente das informações de privacidade, conservação e alérgenos. Estou ciente de que a encomenda depende
                 da confirmação de disponibilidade e que
                 o pagamento do sinal será solicitado
                 somente após essa confirmação.
@@ -942,6 +945,10 @@ input[type="checkbox"] {
 
 </dialog>
 
+<dialog id="policy-encomendas" aria-labelledby="policy-title-encomendas"><div class="dialoghead"><h2 id="policy-title-encomendas">Política de Encomendas</h2><button type="button" class="close" data-close="policy-encomendas" aria-label="Fechar">×</button></div><div class="policy-content"><p>Solicite com pelo menos 24 horas de antecedência. A solicitação não reserva a data: a confirmação depende da aprovação do atelier e do pagamento do sinal de 50% do total. O saldo é pago na entrega ou retirada, via Pix ou dinheiro. A retirada é gratuita; a taxa de entrega será informada antes da confirmação.</p></div></dialog>
+<dialog id="policy-cancelamentos" aria-labelledby="policy-title-cancelamentos"><div class="dialoghead"><h2 id="policy-title-cancelamentos">Cancelamentos e Reagendamentos</h2><button type="button" class="close" data-close="policy-cancelamentos" aria-label="Fechar">×</button></div><div class="policy-content"><p>Cancelamentos com 24 horas ou mais de antecedência terão devolução integral. Com menos de 24 horas, eventual retenção do sinal será analisada individualmente, respeitando os direitos legais do consumidor, inclusive o direito de arrependimento quando aplicável. É permitido um reagendamento, mediante disponibilidade, preservando os valores pagos. Cancelamento pelo atelier implica devolução integral.</p></div></dialog>
+<dialog id="policy-privacidade" aria-labelledby="policy-title-privacidade"><div class="dialoghead"><h2 id="policy-title-privacidade">Política de Privacidade</h2><button type="button" class="close" data-close="policy-privacidade" aria-label="Fechar">×</button></div><div class="policy-content"><p>Nome, telefone, endereço quando necessário, itens e informações da encomenda são utilizados para atendimento, produção, entrega e controle financeiro. Utilizamos Supabase, GitHub Pages, Cloudflare Turnstile e WhatsApp para operar o serviço. O acesso administrativo é restrito a usuários autorizados. Os dados são conservados pelo tempo necessário às finalidades e obrigações legais. Para solicitar acesso, correção, exclusão ou informações sobre seus dados, utilize o WhatsApp oficial do atelier.</p></div></dialog>
+<dialog id="policy-conservacao" aria-labelledby="policy-title-conservacao"><div class="dialoghead"><h2 id="policy-title-conservacao">Conservação e Alérgenos</h2><button type="button" class="close" data-close="policy-conservacao" aria-label="Fechar">×</button></div><div class="policy-content"><p>Produto entregue congelado, preparado com gemas pasteurizadas. Mantenha congelado e siga as instruções de conservação e validade da embalagem. A validade proposta de 10 dias depende de validação antes da comercialização. Contém leite, trigo e ovos; pode conter soja, castanhas e outros alergênicos conforme os ingredientes e a decoração. Informe alergias e intolerâncias antes de confirmar. Não garantimos ausência de contaminação cruzada.</p></div></dialog>
 <dialog id="successDialog">
 <div class="dialoghead"><h2>Encomenda registrada</h2><button class="close" data-close="successDialog" aria-label="Fechar">×</button></div>
 <p id="successNumber"></p><p id="successSummary"></p>
@@ -1706,7 +1713,7 @@ $('checkoutForm').addEventListener('submit',async e=>{
         if(productTotals().unknown||before!==snapshot()){feedback('O catálogo mudou. Confira o resumo e tente novamente.');return;}
         const delivery=deliveryMethod()==='delivery', val=id=>$(id).value.trim();
         const neighborhood=Object.keys(deliveryFees).find(x=>normalize(x)===normalize(val('neighborhood')))||val('neighborhood');
-        const order={p_customer_name:val('customerName'),p_customer_phone:phone,p_date:val('orderDate'),p_time:val('orderTime'),p_delivery_method:delivery?'delivery':'pickup',p_neighborhood:delivery?neighborhood:null,p_street:delivery?val('street'):null,p_address_number:delivery?val('addressNumber'):null,p_complement:delivery?val('complement'):null,p_reference:delivery?val('reference'):null,p_notes:val('observations'),p_items:cart.map(x=>({size_id:x.id,cover_id:x.cover,decoration_id:x.decor,quantity:x.qty})),p_terms_version:'checkout-v1'};
+        const order={p_customer_name:val('customerName'),p_customer_phone:phone,p_date:val('orderDate'),p_time:val('orderTime'),p_delivery_method:delivery?'delivery':'pickup',p_neighborhood:delivery?neighborhood:null,p_street:delivery?val('street'):null,p_address_number:delivery?val('addressNumber'):null,p_complement:delivery?val('complement'):null,p_reference:delivery?val('reference'):null,p_notes:val('observations'),p_items:cart.map(x=>({size_id:x.id,cover_id:x.cover,decoration_id:x.decor,quantity:x.qty})),p_terms_version:'checkout-v2'};
         if(!$('acceptTerms').checked||delivery&&(!order.p_neighborhood||!order.p_street||!order.p_address_number)){feedback('Confira os campos obrigatórios.');return;}
         const hash=await fingerprint(order);
         if(pending&&pending.hash!==hash){feedback('Existe uma solicitação anterior sem resposta confirmada. Consulte o atelier antes de alterar ou reenviar o pedido.');return;}
@@ -1753,6 +1760,12 @@ document.querySelectorAll(
 
 });
 
+document.querySelectorAll('[data-policy]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  const dialog=document.getElementById('policy-'+button.dataset.policy);
+  if(dialog && !dialog.open) dialog.showModal();
+ });
+});
 /* INICIAR LOJA */
 
 async function initialize() {
