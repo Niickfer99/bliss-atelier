@@ -576,7 +576,7 @@ input[type="checkbox"] {
         <br>
         Disponibilidade mediante confirmação.
         <br>
-        50% do valor total via Pix após confirmação.
+        Após a aprovação, reserva temporária de até 2 horas para pagamento do sinal de 50% via Pix.
         <br>
         50% na entrega ou retirada.
     </p>
@@ -889,7 +889,7 @@ input[type="checkbox"] {
 
                     <strong id="deposit"></strong>
 
-                    Após confirmação
+                    Após aprovação, dentro do prazo informado
 
                 </div>
 
@@ -907,7 +907,7 @@ input[type="checkbox"] {
 
             <p class="note">
                 Valores sujeitos à confirmação.
-                O sinal inclui a taxa de entrega.
+                O sinal inclui a taxa de entrega. Após a aprovação, o atelier informará o prazo da reserva temporária (normalmente 2 horas).
             </p>
 
         </div>
@@ -922,8 +922,7 @@ input[type="checkbox"] {
             <span>
                 Li e aceito as políticas de encomendas e cancelamentos e estou ciente das informações de privacidade, conservação e alérgenos. Estou ciente de que a encomenda depende
                 da confirmação de disponibilidade e que
-                o pagamento do sinal será solicitado
-                somente após essa confirmação.
+                o pagamento do sinal será solicitado somente após a aprovação do atelier, dentro do prazo de reserva informado. Após o vencimento, a disponibilidade deverá ser consultada novamente.
                 Os dados preenchidos serão registrados no sistema da Bliss Atelier para atendimento da encomenda. A verificação de segurança utiliza Cloudflare. O número da encomenda será compartilhado pelo WhatsApp.
             </span>
 
@@ -945,14 +944,14 @@ input[type="checkbox"] {
 
 </dialog>
 
-<dialog id="policy-encomendas" aria-labelledby="policy-title-encomendas"><div class="dialoghead"><h2 id="policy-title-encomendas">Política de Encomendas</h2><button type="button" class="close" data-close="policy-encomendas" aria-label="Fechar">×</button></div><div class="policy-content"><p>Solicite com pelo menos 24 horas de antecedência. A solicitação não reserva a data: a confirmação depende da aprovação do atelier e do pagamento do sinal de 50% do total. O saldo é pago na entrega ou retirada, via Pix ou dinheiro. A retirada é gratuita; a taxa de entrega será informada antes da confirmação.</p></div></dialog>
+<dialog id="policy-encomendas" aria-labelledby="policy-title-encomendas"><div class="dialoghead"><h2 id="policy-title-encomendas">Política de Encomendas</h2><button type="button" class="close" data-close="policy-encomendas" aria-label="Fechar">×</button></div><div class="policy-content"><p>Solicite com pelo menos 24 horas de antecedência. O envio da solicitação não reserva a data. Após a aprovação do atelier e a definição do valor total, será iniciada uma reserva temporária, normalmente de 2 horas, com prazo informado pelo atendimento. O sinal de 50% do total deve ser pago via Pix dentro desse prazo. A encomenda é confirmada após a validação do pagamento. Se a reserva expirar, a capacidade será liberada: consulte o atelier antes de pagar. Caso já tenha efetuado o pagamento após o vencimento, entre em contato para verificar a disponibilidade, combinar um reagendamento ou receber a devolução integral se a encomenda não puder ser atendida. O saldo é pago na entrega ou retirada, via Pix ou dinheiro. A retirada é gratuita; a taxa de entrega será informada antes da aprovação.</p></div></dialog>
 <dialog id="policy-cancelamentos" aria-labelledby="policy-title-cancelamentos"><div class="dialoghead"><h2 id="policy-title-cancelamentos">Cancelamentos e Reagendamentos</h2><button type="button" class="close" data-close="policy-cancelamentos" aria-label="Fechar">×</button></div><div class="policy-content"><p>Cancelamentos com 24 horas ou mais de antecedência terão devolução integral. Com menos de 24 horas, eventual retenção do sinal será analisada individualmente, respeitando os direitos legais do consumidor, inclusive o direito de arrependimento quando aplicável. É permitido um reagendamento, mediante disponibilidade, preservando os valores pagos. Cancelamento pelo atelier implica devolução integral.</p></div></dialog>
 <dialog id="policy-privacidade" aria-labelledby="policy-title-privacidade"><div class="dialoghead"><h2 id="policy-title-privacidade">Política de Privacidade</h2><button type="button" class="close" data-close="policy-privacidade" aria-label="Fechar">×</button></div><div class="policy-content"><p>Nome, telefone, endereço quando necessário, itens e informações da encomenda são utilizados para atendimento, produção, entrega e controle financeiro. Utilizamos Supabase, GitHub Pages, Cloudflare Turnstile e WhatsApp para operar o serviço. O acesso administrativo é restrito a usuários autorizados. Os dados são conservados pelo tempo necessário às finalidades e obrigações legais. Para solicitar acesso, correção, exclusão ou informações sobre seus dados, utilize o WhatsApp oficial do atelier.</p></div></dialog>
 <dialog id="policy-conservacao" aria-labelledby="policy-title-conservacao"><div class="dialoghead"><h2 id="policy-title-conservacao">Conservação e Alérgenos</h2><button type="button" class="close" data-close="policy-conservacao" aria-label="Fechar">×</button></div><div class="policy-content"><p>Produto entregue congelado, preparado com gemas pasteurizadas. Mantenha congelado e siga as instruções de conservação e validade da embalagem. A validade proposta de 10 dias depende de validação antes da comercialização. Contém leite, trigo e ovos; pode conter soja, castanhas e outros alergênicos conforme os ingredientes e a decoração. Informe alergias e intolerâncias antes de confirmar. Não garantimos ausência de contaminação cruzada.</p></div></dialog>
 <dialog id="successDialog">
 <div class="dialoghead"><h2>Encomenda registrada</h2><button class="close" data-close="successDialog" aria-label="Fechar">×</button></div>
 <p id="successNumber"></p><p id="successSummary"></p>
-<p>Seu pedido ainda depende da confirmação do atelier. Não efetue pagamento antes da confirmação.</p>
+<p>Sua solicitação foi registrada, mas a data ainda não está reservada. Aguarde a aprovação do atelier e as instruções de pagamento, incluindo o prazo da reserva temporária. Não efetue pagamento antes da aprovação nem após o vencimento sem consultar o atendimento.</p>
 <a id="whatsappLink" class="primary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener noreferrer">CONTINUAR PELO WHATSAPP</a>
 </dialog>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -1713,7 +1712,7 @@ $('checkoutForm').addEventListener('submit',async e=>{
         if(productTotals().unknown||before!==snapshot()){feedback('O catálogo mudou. Confira o resumo e tente novamente.');return;}
         const delivery=deliveryMethod()==='delivery', val=id=>$(id).value.trim();
         const neighborhood=Object.keys(deliveryFees).find(x=>normalize(x)===normalize(val('neighborhood')))||val('neighborhood');
-        const order={p_customer_name:val('customerName'),p_customer_phone:phone,p_date:val('orderDate'),p_time:val('orderTime'),p_delivery_method:delivery?'delivery':'pickup',p_neighborhood:delivery?neighborhood:null,p_street:delivery?val('street'):null,p_address_number:delivery?val('addressNumber'):null,p_complement:delivery?val('complement'):null,p_reference:delivery?val('reference'):null,p_notes:val('observations'),p_items:cart.map(x=>({size_id:x.id,cover_id:x.cover,decoration_id:x.decor,quantity:x.qty})),p_terms_version:'checkout-v2'};
+        const order={p_customer_name:val('customerName'),p_customer_phone:phone,p_date:val('orderDate'),p_time:val('orderTime'),p_delivery_method:delivery?'delivery':'pickup',p_neighborhood:delivery?neighborhood:null,p_street:delivery?val('street'):null,p_address_number:delivery?val('addressNumber'):null,p_complement:delivery?val('complement'):null,p_reference:delivery?val('reference'):null,p_notes:val('observations'),p_items:cart.map(x=>({size_id:x.id,cover_id:x.cover,decoration_id:x.decor,quantity:x.qty})),p_terms_version:'checkout-v3'};
         if(!$('acceptTerms').checked||delivery&&(!order.p_neighborhood||!order.p_street||!order.p_address_number)){feedback('Confira os campos obrigatórios.');return;}
         const hash=await fingerprint(order);
         if(pending&&pending.hash!==hash){feedback('Existe uma solicitação anterior sem resposta confirmada. Consulte o atelier antes de alterar ou reenviar o pedido.');return;}
