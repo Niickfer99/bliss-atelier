@@ -815,6 +815,7 @@ const configurations = {
             ['name', 'Nome do tamanho', 'text', true],
             ['dimensions', 'Dimensões', 'text'],
             ['servings', 'Quantidade de porções', 'text'],
+            ['image_url', 'URL da fotografia', 'url'],
             ['price', 'Preço (R$)', 'money'],
             ['production_points', 'Pontos de produção', 'integer', true],
             ['sort_order', 'Ordem de exibição', 'integer'],
@@ -919,7 +920,7 @@ const configurations = {
 
 };
 
-for (const table of ['products', 'covers', 'decorations']) {
+for (const table of ['products', 'product_sizes', 'covers', 'decorations']) {
     configurations[table].columns.unshift(['image_url', 'Foto']);
 }
 
